@@ -19,6 +19,7 @@ import { pageMenu } from "./pageMenu.ts";
 import { tabActions } from "./tabActions.ts";
 import { privacy } from "./privacy.ts";
 import { activateDownloads } from "./downloads.ts";
+import { setupFeedEncoding } from "./feeds.ts";
 import type { Flag } from "@sumi/shared/model";
 const bench = process.argv.includes("--bench");
 const smoke = bench || process.argv.includes("--smoke");
@@ -62,7 +63,7 @@ let sites: ReturnType<typeof privacy>;
 let downloads: ReturnType<typeof activateDownloads> | undefined;
 const featuresForTabs = tabFeatures(context);
 const { saveTabs } = featuresForTabs;
-const { open, add, create, visit, inPlace, layout } = createPages({
+const { open, add, create, visit, inPlace, navigateHistory, layout } = createPages({
   tabs,
   group,
   send,
@@ -72,6 +73,7 @@ const { open, add, create, visit, inPlace, layout } = createPages({
   keys,
   setup(session, c) {
     sites.setup(session, c);
+    if (enabled.rss) setupFeedEncoding(session);
     if (downloads) downloads.setup(session, c);
     else session.on("will-download", (e) => e.preventDefault());
   },
@@ -128,6 +130,7 @@ function sendTo(win: ShellWindow) {
           failure,
           muted,
           video,
+          feed,
           translation,
           sleepEnabled,
           iconVersion,
@@ -139,6 +142,7 @@ function sendTo(win: ShellWindow) {
           sleeping: !v,
           audible: v?.webContents.isCurrentlyAudible(),
           video,
+          feed: win.current?.id === id && !failure ? feed : undefined,
           muted,
           loading,
           failure,
@@ -284,16 +288,8 @@ ipcMain.handle("run", async (e, op, x, y) => {
       break;
     }
     case "back":
-    case "forward": {
-      if (!active || !wc) return;
-      const h = wc.navigationHistory,
-        step = op === "back" ? -1 : 1;
-      if (!h.canGoToOffset(step)) return;
-      const dest = h.getEntryAtIndex(h.getActiveIndex() + step)?.url;
-      if (!dest || !inPlace(active, dest)) return;
-      h.goToOffset(step);
-      break;
-    }
+    case "forward":
+      return navigateHistory(win, op);
     case "stop":
       return wc?.stop();
     case "hardReload":
@@ -333,6 +329,10 @@ async function newWindow() {
   win.webContents.on("will-navigate", (e) => e.preventDefault());
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   if (process.platform === "darwin") {
+    win.on("swipe", (_, direction) => {
+      if (direction === "left") navigateHistory(win, "back");
+      if (direction === "right") navigateHistory(win, "forward");
+    });
     const appearance = () => {
       win.webContents.send("appearance", win.isFocused(), systemPreferences.getAccentColor());
       updateMenu(win, db.books, enabled);
@@ -371,6 +371,8 @@ else
   app
     .whenReady()
     .then(async () => {
+      if (process.platform === "darwin")
+        systemPreferences.registerDefaults({ AppleEnableSwipeNavigateWithScrolls: true });
       sites = privacy(host, context);
       if (enabled.downloads) downloads = activateDownloads(host, context);
       await activate(host, context);

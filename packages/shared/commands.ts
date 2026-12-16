@@ -74,6 +74,7 @@ export const commands = {
   book: command("ブックマークを切り替える", "Mod+D", "bookmarks"),
   bookmarks: command(panelNames.bookmarks, "Mod+Alt+B", "bookmarks"),
   rss: command(panelNames.rss, "", "rss"),
+  subscribeFeed: command("フィードを購読", "", "rss"),
   userscripts: command(panelNames.userscripts, "", "userscripts"),
   nostr: command(panelNames.nostr, "", "nostr"),
   history: command(panelNames.history, "Mod+Y", "history"),

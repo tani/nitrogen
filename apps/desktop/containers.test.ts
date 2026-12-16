@@ -21,6 +21,33 @@ const server = createServer((req, res) => {
     res.destroy();
     return;
   }
+  if (path === "/magazine") {
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    res.end(`<!doctype html><title>旅行記</title><base href="/news/">
+      <link rel="alternate" type="application/rss+xml" href="feed" title="新着記事">
+      <link rel="alternate" type="application/rss+xml" href="/news/feed">
+      <link rel="alternate" type="application/rss+xml" href="file:///bad">
+      <link rel="alternate" type="application/rss+xml" href="https://user:secret@example.org/feed">
+      <a id="feed" href="feed">RSS</a>`);
+    return;
+  }
+  if (path === "/news/feed" || path === "/news/xml") {
+    res.writeHead(200, {
+      "Content-Type": path.endsWith("xml") ? "application/xml" : "application/rss+xml",
+    });
+    res.end(`<?xml version="1.0"?><rss version="2.0"><channel><title>新着記事</title>
+      <item><title>東京の桜</title><link>/sakura</link></item></channel></rss>`);
+    return;
+  }
+  if (path === "/atom" || path === "/not-feed") {
+    res.writeHead(200, { "Content-Type": "application/atom+xml; charset=utf-8" });
+    res.end(
+      path === "/atom"
+        ? `<feed xmlns="http://www.w3.org/2005/Atom"><title>週報</title><entry><title>夏の便り</title></entry></feed>`
+        : "<sitemap/>",
+    );
+    return;
+  }
   if (path === "/loading") {
     res.writeHead(200, { "Content-Type": "text/html" });
     res.write("<title>Loading</title><p>Loading…</p>");
@@ -248,6 +275,69 @@ describe("Electron", () => {
     await page.getByRole("button", { name: "/core", exact: true }).waitFor();
   });
 
+  test.runIf(process.platform === "darwin")(
+    "スワイプはページ内の横スクロールを優先し、履歴を一度に1件だけ移動する",
+    async () => {
+      await launch("-AppleEnableSwipeNavigateWithScrolls", "YES");
+      const id = await open("/start", "work");
+      for (const path of ["/middle", "/end"]) {
+        await enter(site + path);
+        await current(site + path, "work");
+      }
+      async function wheel(deltaX: number, deltaY = 0) {
+        await win.evaluate(
+          (w, { deltaX, deltaY }) => {
+            const wc = w.current!.v!.webContents;
+            wc.focus();
+            wc.sendInputEvent({
+              type: "mouseWheel",
+              x: 60,
+              y: 60,
+              deltaX,
+              deltaY,
+              hasPreciseScrollingDeltas: true,
+              canScroll: true,
+            });
+          },
+          { deltaX, deltaY },
+        );
+      }
+      async function stay() {
+        await guest("new Promise(resolve => setTimeout(resolve, 250))");
+        expect(await current(site + "/end", "work")).toBe(id);
+      }
+      await guest(`document.body.innerHTML = '<div id="strip" style="overflow:auto;width:200px;height:120px"><div style="width:1200px">wide</div></div>';
+      document.querySelector('#strip').scrollLeft = 400`);
+      await wheel(160);
+      await expect
+        .poll(() => guest("document.querySelector('#strip').scrollLeft"))
+        .toBeLessThan(400);
+      await stay();
+      await guest("document.body.replaceChildren()");
+      await wheel(140, 260);
+      await stay();
+      await wheel(30);
+      await stay();
+      await guest(
+        `window.addEventListener("wheel", e => e.preventDefault(), { passive: false, once: true })`,
+      );
+      await wheel(160);
+      await stay();
+      await guest(`window.dispatchEvent(new WheelEvent("wheel", { deltaX: -400 }))`);
+      await stay();
+      await wheel(65);
+      await wheel(65);
+      await wheel(180);
+      expect(await current(site + "/middle", "work")).toBe(id);
+      await wheel(-160);
+      expect(await current(site + "/end", "work")).toBe(id);
+      await win.evaluate((w) => w.emit("swipe", {}, "left"));
+      await current(site + "/middle", "work");
+      await win.evaluate((w) => w.emit("swipe", {}, "right"));
+      await current(site + "/end", "work");
+    },
+  );
+
   test("一部無効時も非表示の仕事タブを保持し、広告ブロックなしでも常駐タブから別ホストを新規タブで開く", async () => {
     const file = join(profile, "library.json");
     const work = { c: "work", u: site + "/saved", protected: true };
@@ -274,6 +364,95 @@ describe("Electron", () => {
     expect(await guest("location.href")).toBe(site + "/safe");
     expect(JSON.parse(await readFile(file, "utf8")).savedTabs).toContainEqual(work);
     await expect(run("policy", id, "sleepEnabled")).rejects.toThrow("Unavailable policy");
+  });
+
+  test("RSS の相対 URL をワンクリックで購読し、重複と危険な候補を除き、追加の Atom も選べる", async () => {
+    await launch();
+    const id = await open("/magazine", "work");
+    const feed = site + "/news/feed";
+    const choice = page.getByRole("combobox", { name: "購読するフィードを選択" });
+    await page.getByRole("button", { name: "フィードを購読", exact: true }).click();
+    await page.getByRole("button", { name: "フィードを購読中" }).waitFor();
+    expect(await choice.count()).toBe(0);
+    await run("subscribeFeed", id, feed);
+    await run("subscribeFeed", id, site + "/unrelated");
+    await guest(
+      `document.head.insertAdjacentHTML("beforeend", '<link rel="alternate" type="application/atom+xml" href="/atom" title="週報">')`,
+    );
+    await choice.selectOption(site + "/atom");
+    await current(site + "/magazine", "work");
+    await enter(site + "/next");
+    await current(site + "/next", "work");
+    expect(await page.getByRole("button", { name: /フィードを購読/ }).count()).toBe(0);
+    await menu("rss");
+    await page.locator(`main button[title="${feed}"]`).click();
+    await page.getByRole("button", { name: "東京の桜" }).waitFor();
+    expect(JSON.parse(await readFile(join(profile, "library.json"), "utf8")).feeds).toEqual([
+      feed,
+      site + "/atom",
+    ]);
+  });
+
+  test("フィードへのリンクは購読確認ページを開き、拒否、戻る、購読済み表示に対応する", async () => {
+    await launch();
+    const id = await open("/magazine", "personal");
+    const prompt = page.getByRole("heading", { name: "このフィードを購読しますか？" });
+    await clickGuest("feed");
+    await prompt.waitFor();
+    await page.getByText("東京の桜", { exact: true }).waitFor();
+    await page.getByRole("button", { name: "新着記事、個人", exact: true }).waitFor();
+    expect(await current(site + "/news/feed", "personal")).toBe(id);
+    const visible = () => win.evaluate((w) => w.current!.v!.getVisible());
+    expect(await visible()).toBe(false);
+    await page.getByRole("button", { name: "購読しない" }).click();
+    await expect.poll(visible).toBe(true);
+    await run("back");
+    await current(site + "/magazine", "personal");
+    await page.getByRole("button", { name: "フィードを購読", exact: true }).waitFor();
+    await clickGuest("feed");
+    await prompt.waitFor();
+    await open("/next", "work");
+    expect(await visible()).toBe(true);
+    await run("show", id);
+    await prompt.waitFor();
+    expect(await visible()).toBe(false);
+    await page.getByRole("button", { name: "購読する", exact: true }).click();
+    await page.getByRole("button", { name: "RSS リーダーを開く" }).click();
+    await page.locator(`main button[title="${site}/news/feed"]`).waitFor();
+    await open("/news/feed", "work");
+    await page.getByRole("heading", { name: "このフィードを購読中です" }).waitFor();
+    await enter(site + "/plain");
+    await current(site + "/plain", "work");
+    expect(await visible()).toBe(true);
+  });
+
+  test("XML と Atom を直接開いたときだけ確認し、通常の XML は元のページを表示する", async () => {
+    await launch();
+    for (const [path, title] of [
+      ["/news/xml", "新着記事"],
+      ["/atom", "週報"],
+    ]) {
+      await open(path, "private");
+      await page.getByRole("heading", { name: title, exact: true }).waitFor();
+      await page.getByRole("button", { name: "購読しない" }).click();
+    }
+    await open("/not-feed", "personal");
+    expect(await win.evaluate((w) => w.current!.v!.getVisible())).toBe(true);
+    await menu("rss");
+    await page.getByText("購読中のフィードはありません").waitFor();
+  });
+
+  test("RSS 無効時は検出・購読確認・登録を行わない", async () => {
+    await launch("--disable-sumi-extensions=rss");
+    const id = await open("/magazine", "personal");
+    expect(await page.getByRole("button", { name: /フィードを購読/ }).count()).toBe(0);
+    await expect(run("subscribeFeed", id, site + "/news/feed")).rejects.toThrow(
+      "Unavailable command",
+    );
+    await clickGuest("feed");
+    await current(site + "/news/feed", "personal");
+    expect(await win.evaluate((w) => w.current!.v!.getVisible())).toBe(true);
+    expect(await guest("document.body.textContent")).toContain('<rss version="2.0"><channel>');
   });
 
   test("CSS 専用拡張は一時でも同じ表示を保ち、広告遮断の切替が次の読み込みに反映される", async () => {

@@ -1,4 +1,4 @@
-import { WebContentsView, session } from "electron";
+import { WebContentsView, session, systemPreferences } from "electron";
 import path from "node:path";
 import { url } from "@sumi/shared";
 import { container, type LiveTab, type ShellWindow } from "@sumi/tabs";
@@ -60,6 +60,17 @@ export default function pages({
       else create(source.owner, link, source.c);
     }
     return false;
+  }
+
+  function navigateHistory(win: ShellWindow, action: "back" | "forward") {
+    const tab = win.current;
+    const history = tab?.v?.webContents.navigationHistory;
+    const step = action === "back" ? -1 : 1;
+    if (!tab || !history?.canGoToOffset(step)) return;
+    const dest = history.getEntryAtIndex(history.getActiveIndex() + step)?.url;
+    if (!dest || !inPlace(tab, dest)) return;
+    history.goToOffset(step);
+    layout();
   }
 
   function visit(t: LiveTab, u: string) {
@@ -146,9 +157,14 @@ export default function pages({
       });
     });
     const args = [];
+    const swipe =
+      process.platform === "darwin" &&
+      systemPreferences.getUserDefault("AppleEnableSwipeNavigateWithScrolls", "boolean");
+    if (swipe) args.push("--sumi-swipe");
     if (enabled.nostr && c !== "private") args.push("--sumi-nostr");
     if (enabled["tab-sleep"]) args.push("--sumi-tab-sleep");
     if (enabled.pip) args.push("--sumi-pip");
+    if (enabled.rss) args.push("--sumi-rss");
     const v = new WebContentsView({
       webPreferences: {
         session: s,
@@ -165,6 +181,18 @@ export default function pages({
     if (t.muted) wc.setAudioMuted(true);
     wc.on("audio-state-changed", send);
     keys.watch(wc, () => t.owner);
+    if (swipe)
+      wc.ipc.on("history-swipe", (event, action) => {
+        if (
+          event.senderFrame !== wc.mainFrame ||
+          t.v !== v ||
+          t.owner.current !== t ||
+          !v.getVisible() ||
+          (action !== "back" && action !== "forward")
+        )
+          return;
+        navigateHistory(t.owner, action);
+      });
     function background(link: string) {
       if (policy.destination(t, link) !== "deny") queueTab(t, link, true);
     }
@@ -243,5 +271,5 @@ export default function pages({
     } else wc.loadURL(u).catch(() => {});
   }
 
-  return { open, add, create, visit, inPlace, layout };
+  return { open, add, create, visit, inPlace, navigateHistory, layout };
 }

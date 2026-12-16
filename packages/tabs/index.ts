@@ -38,7 +38,7 @@ export function stack(u: string) {
 }
 export function layout(win: ShellWindow, tabs: LiveTab[], active?: LiveTab) {
   active?.wake?.();
-  for (const t of tabs) t.v?.setVisible(t === active && !t.failure);
+  for (const t of tabs) t.v?.setVisible(t === active && !t.failure && !t.feed?.headlines);
   if (active) positionPage(win, active);
 }
 

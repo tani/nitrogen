@@ -1,8 +1,8 @@
 import { app, dialog, ipcMain, session } from "electron";
 import path from "node:path";
-import { url } from "@sumi/shared";
 import * as books from "@sumi/bookmarks";
 import * as rss from "@sumi/rss";
+import { activateFeeds } from "./feeds.ts";
 import type { Wallet } from "@sumi/nostr";
 import type { Registry } from "@sumi/scripts";
 import type { Context, ExtensionHost } from "./extensions.ts";
@@ -19,10 +19,7 @@ export async function activateLibrary(host: ExtensionHost, ctx: Context) {
     removals.set("books", (i) => db.books.splice(i, 1));
   }
   if (enabled.rss) {
-    host.command("feed", (_, value) => {
-      db.feeds = [...new Set([...db.feeds, url(value)])];
-      save();
-    });
+    activateFeeds(host, ctx);
     host.command("read", (_, value) =>
       ctx.smoke
         ? "<rss><channel><item><title>Demo</title><link>https://example.org/</link></item></channel></rss>"

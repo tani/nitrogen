@@ -9,8 +9,18 @@ import { Settings, matches } from "./Settings";
 import { useSuggestions } from "./History";
 import css from "./Shell.module.css";
 
-const { panels, toolbar, TabAction, Footer, Home, TabIcon, search, FindBar, DownloadStatus } =
-  builtins;
+const {
+  panels,
+  toolbar,
+  TabAction,
+  Footer,
+  Home,
+  TabIcon,
+  search,
+  FindBar,
+  FeedPage,
+  DownloadStatus,
+} = builtins;
 type Page = (typeof panels)[number];
 
 function App() {
@@ -41,7 +51,7 @@ function App() {
   const content = useRef<HTMLElement>(null);
   useEffect(() => {
     content.current?.scrollTo(0, 0);
-  }, [page, settings, tab?.id]);
+  }, [page, settings, tab?.id, tab?.feed?.headlines !== undefined]);
   function preferences(which: "settings" | "site") {
     suggestions.dismiss();
     choose(undefined);
@@ -354,9 +364,10 @@ function App() {
         </form>
         {tab && toolbar.length > 0 && (
           <div className={css.tools}>
-            {toolbar.map(({ id, Button, invoke }) => (
-              <Button key={id} tab={tab} state={state} onClick={() => invoke(tab)} />
-            ))}
+            {toolbar.map(({ id, Button, invoke }) => {
+              if (tab.feed?.headlines && (id === "translate" || id === "find-in-page")) return null;
+              return <Button key={id} tab={tab} state={state} onClick={() => invoke(tab)} />;
+            })}
           </div>
         )}
         {!home && (
@@ -376,7 +387,18 @@ function App() {
       </header>
       {suggestions.list}
       {FindBar && tab && state.findFocus && <FindBar key={tab.id} id={tab.id} state={state} />}
-      <main ref={content} className={css.main} hidden={home || (!!tab && !tab.failure)}>
+      <main
+        ref={content}
+        className={css.main}
+        hidden={home || (!!tab && !tab.failure && !tab.feed?.headlines)}
+      >
+        {FeedPage && tab?.feed?.headlines && (
+          <FeedPage
+            tab={tab}
+            state={state}
+            openReader={() => select(panels.find((panel) => panel.id === "rss"))}
+          />
+        )}
         {tab?.failure && (
           <section>
             <h1>ページを開けませんでした</h1>

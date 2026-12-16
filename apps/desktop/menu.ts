@@ -36,6 +36,7 @@ export function installMenu(
     });
   }
   if (extensions.bookmarks) navigation.push(separator, { ...item("book"), type: "checkbox" });
+  navigation.push(...items("subscribeFeed"));
   const edit = [
     ...items("undo", "redo"),
     separator,
@@ -118,18 +119,19 @@ export function updateMenu(win: ShellWindow, books: string[], extensions: Extens
   }
   command("stop").enabled = !!tab?.loading;
   if (extensions.share) command("share").enabled = !!tab && !tab.failure;
+  if (extensions.rss) command("subscribeFeed").enabled = !!tab?.feed && !tab.failure;
   if (extensions.pip) {
     command("pip").enabled = !!tab?.video;
     command("pip").label =
       tab?.video === "pip" ? "ピクチャ・イン・ピクチャを終了" : commands.pip.label;
   }
   if (extensions["find-in-page"]) {
-    command("find").enabled = !!tab;
+    command("find").enabled = !!tab && !tab.feed?.headlines;
     command("findNext").enabled = !!tab?.find;
     command("findPrevious").enabled = !!tab?.find;
   }
   if (extensions.translate) {
-    command("translate").enabled = !!tab;
+    command("translate").enabled = !!tab && !tab.feed?.headlines;
     command("translate").checked = !!tab?.translation;
   }
   if (extensions.bookmarks) {

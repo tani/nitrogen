@@ -19,6 +19,7 @@ flowchart LR
 - [React シェル](apps/ui/main.tsx) はローカルの UI。アドレス欄の編集中の値や開いているパネルを管理する。操作は [preload](apps/desktop/preload.ts) が公開する `window.host.run` 経由で送る。メイン側は登録済みウィンドウのメインフレームからの要求だけを受け付け、各ウィンドウにそのウィンドウのタブを含む状態を返す。
 - [閲覧ページ](apps/desktop/pages.ts) はシェルとは別の `WebContentsView`。サンドボックスとコンテキスト分離を有効にし、Node.js 統合を無効にする。[ゲスト用 preload](apps/desktop/guest.ts) は必要なときだけ入力・再生の検知や Nostr の限定 API を提供する。シェルの IPC は公開しない。
 - [PiP](apps/desktop/pip.ts) はメインフレームの [動画状態](apps/desktop/pipGuest.ts) だけを受け取り、利用者の操作時に隔離ワールドから Chromium の PiP API を呼ぶ。動画データを転送しない。[共有](apps/desktop/share.ts) はメイン側で表示中の URL またはコンテキストメニューの対象を取得し、明示的な操作でのみ共有メニューを開く。
+- [フィード検出](packages/rss/discovery.ts) はゲストのメインフレームで公開されているリンクと読み込み済みの XML を調べる。追加の通信は行わない。[メイン側](apps/desktop/feeds.ts) は文字コード未指定の RSS・Atom 文書に限り UTF-8 を補う。送信元と URL を検査し、シェルでの明示的な購読操作だけを保存する。確認ページにはタイトルと見出しをテキストとして渡し、元の XML はゲストに残す。
 - [翻訳](packages/translate/index.ts) は隔離ワールドで本文を抽出・置換する。モデル推論は [専用ワーカー](packages/translate/worker.ts) で実行し、閲覧ページにモデルやファイルシステムへのアクセスを与えない。
 
 ## 拡張の3層
@@ -63,6 +64,7 @@ flowchart LR
 ## 操作・権限・ファイル
 
 - [操作カタログ](packages/shared/commands.ts) で操作 ID と既定キー、対象範囲、必要な拡張を定義します。[ショートカット](apps/desktop/shortcuts.ts) はシェルと閲覧ページの入力を受け、メニューと同じ操作を呼び出します。検索欄やアドレス欄のキーはその欄にフォーカスがあるときだけ照合します。設定はキーの割り当てのみでコードを含みません。
+- macOS の[2本指スワイプ](apps/desktop/swipe.ts)はゲストの隔離ワールドで実入力を判定し、ページの横スクロールを優先する。メイン側は表示中のタブのメインフレームから「戻る」「進む」だけを受け付け、3本指のネイティブイベントやツールバーと同じ履歴・移動ポリシーを適用する。
 - 編集操作はフォーカス中の WebContents に送ります。ページにクリップボードの汎用 API を公開しません。[ページメニュー](apps/desktop/pageMenu.ts) は Electron が取得した対象を使います。
 - [権限管理](apps/desktop/privacy.ts) はセッションごとに要求と検査を処理し、許可したオリジンのメインフレームに限定します。証明書の判定は Chromium に委ねます。[保存処理](apps/desktop/downloads.ts) はネイティブの保存先選択と進行中のファイルを管理し、保存パスはシェルに返しません。
 - [履歴](apps/desktop/history.ts) は個人と仕事のみ。履歴と永続コンテナの権限は library.json に保存し、同期しません。[閉じたタブ](apps/desktop/tabActions.ts) の復元情報はウィンドウごとのメモリだけに保持します。

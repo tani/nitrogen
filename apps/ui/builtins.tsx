@@ -7,6 +7,7 @@ import { Switch } from "@sumi/shared/Switch";
 import { run, type MenuAction, type State, type Tab } from "@sumi/shared/model";
 import { Favicon } from "@sumi/tabs/Favicon";
 import { Reader } from "@sumi/rss/Reader";
+import { FeedButton, FeedPage, subscribeFeed } from "@sumi/rss/Subscription";
 import { Library } from "@sumi/bookmarks/Library";
 import { Signer } from "@sumi/nostr/Signer";
 import { Landscape } from "./Landscape";
@@ -38,13 +39,13 @@ const toolbar = (
     {
       id: "translate",
       action: "translate",
-      invoke: (tab: Tab) => run("translate", tab.id),
+      invoke: (tab: Tab) => !tab.feed?.headlines && run("translate", tab.id),
       Button: Translate,
     },
     {
       id: "find-in-page",
       action: "find",
-      invoke: (tab: Tab) => run("find", tab.id, "open"),
+      invoke: (tab: Tab) => !tab.feed?.headlines && run("find", tab.id, "open"),
       Button: FindButton,
     },
     {
@@ -52,6 +53,14 @@ const toolbar = (
       action: "pip",
       invoke: (tab: Tab) => tab.video && run("pip", tab.id),
       Button: PictureInPicture,
+    },
+    {
+      id: "rss",
+      action: "subscribeFeed",
+      invoke: subscribeFeed,
+      Button: (props: ToolProps) => (
+        <FeedButton {...props} shortcut={shortcut(props.state, "subscribeFeed")} />
+      ),
     },
     { id: "share", action: "share", invoke: share, Button: Share },
     { id: "bookmarks", action: "book", invoke: () => run("book"), Button: Bookmark },
@@ -62,6 +71,7 @@ export const builtins = {
   panels,
   toolbar,
   FindBar: extensions["find-in-page"] ? FindBar : null,
+  FeedPage: extensions.rss ? FeedPage : null,
   TabAction: extensions["tab-sleep"] ? Rest : null,
   Footer: extensions.adblock ? Shield : null,
   DownloadStatus: extensions.downloads ? DownloadStatus : null,

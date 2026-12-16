@@ -7,12 +7,22 @@ import type { HistoryCommand, HistoryState } from "./history.ts";
 import type { TabCommand } from "./tabActions.ts";
 
 export type Flag = "locked" | "protected" | "persistent" | "recycle" | "sleepEnabled";
+export interface FeedLink {
+  url: string;
+  title: string;
+}
+export interface FeedDiscovery {
+  links: FeedLink[];
+  // Present only while displaying a feed document's subscription page.
+  headlines?: string[];
+}
 export interface Tab extends Record<Flag, boolean> {
   translation?: string;
   sleeping?: boolean;
   muted?: boolean;
   audible?: boolean;
   video?: "ready" | "pip";
+  feed?: FeedDiscovery;
   loading?: boolean;
   failure?: string;
   iconVersion?: number;
@@ -61,6 +71,7 @@ type Command =
   | ["find", number, "open" | "next" | "previous" | "close" | { text: string }]
   | ["share", number, { x: number; y: number }]
   | ["pip", number]
+  | ["subscribeFeed" | "feedSource", number, string]
   | ["translate", number]
   | ["rest"]
   | ["favicon", number, number]

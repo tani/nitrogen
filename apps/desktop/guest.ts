@@ -1,5 +1,19 @@
 import { ipcRenderer as i, contextBridge as b } from "electron";
 import { watchVideos } from "./pipGuest.ts";
+import { watchSwipe } from "./swipe.ts";
+import { discover } from "@sumi/rss/discovery.ts";
+
+if (process.isMainFrame && process.argv.includes("--sumi-swipe"))
+  watchSwipe((action) => i.send("history-swipe", action));
+
+if (process.isMainFrame && process.argv.includes("--sumi-rss"))
+  window.addEventListener(
+    "DOMContentLoaded",
+    () => {
+      discover((data) => i.send("feeds-found", location.href, data));
+    },
+    { once: true },
+  );
 
 if (process.isMainFrame && process.argv.includes("--sumi-pip")) watchVideos();
 
