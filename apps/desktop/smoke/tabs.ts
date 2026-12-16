@@ -3,6 +3,16 @@ import type { LiveTab, ShellWindow } from "@sumi/tabs";
 import * as idle from "@sumi/tabs/rest.ts";
 import { BrowserWindow, type WebContents } from "electron";
 import type { SmokeContext } from "../smoke.ts";
+import { openMenus } from "../tabMenu.ts";
+
+function chooseItem(tab: LiveTab, id: string) {
+  const menu = openMenus.get(tab.owner);
+  assert(menu);
+  const item = menu.getMenuItemById(id);
+  assert(item?.enabled);
+  menu.closePopup(tab.owner);
+  item.click(item, tab.owner, {});
+}
 
 function icons(js: SmokeContext["js"]) {
   return js(
@@ -26,22 +36,19 @@ export async function favicon({ js, pause }: SmokeContext, a: LiveTab, b: LiveTa
 }
 
 export async function contextMenu({ js, pause }: SmokeContext, a: LiveTab) {
-  await js(`document.querySelector('aside button').focus()`);
-  assert(
-    await js(
-      `[...document.querySelectorAll('[aria-label=タブ設定]')].some(b=>!b.getClientRects().length)`,
-    ),
-  );
+  assert.equal(await js(`document.querySelector('aside [aria-label=タブ設定]')`), null);
   await js(
-    `document.querySelector('[aria-label=タブ設定]').parentElement.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true}))`,
+    `document.querySelector('aside details button[aria-current]').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true}))`,
   );
   await pause();
-  assert.equal(await js(`document.querySelectorAll('aside [type=checkbox]').length`), 5);
-  assert(await js(`document.querySelectorAll('aside [type=checkbox]')[4].checked`));
-  await js(`document.querySelectorAll('aside [type=checkbox]')[4].click()`);
+  const menu = openMenus.get(a.owner);
+  assert(menu);
+  assert.equal(menu.items.filter((item) => item.type === "checkbox").length, 5);
+  assert(menu.getMenuItemById("sleepEnabled")?.checked);
+  chooseItem(a, "sleepEnabled");
   await pause();
   assert.equal(a.sleepEnabled, false);
-  await js(`document.querySelector('[aria-label=タブ設定]').click()`);
+  assert.equal(await js(`document.querySelectorAll('aside [type=checkbox]').length`), 0);
   console.log("Favicon and context menu OK");
 }
 
@@ -60,11 +67,11 @@ export async function navigation(
   await pause();
   assert(mail.v);
   const wc = mail.v.webContents;
-  await js(`document.querySelectorAll("[aria-label=タブ設定]")[1].click()`);
-  await pause();
   await js(
-    `document.querySelector("aside input[type=checkbox]").parentElement.previousElementSibling.click()`,
+    `document.querySelector('aside details button[aria-current=true]').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true}))`,
   );
+  await pause();
+  chooseItem(mail, "app");
   await pause();
   assert(mail.persistent && mail.locked && mail.protected);
   await js(`host.run('policy',${mail.id},'recycle')`);

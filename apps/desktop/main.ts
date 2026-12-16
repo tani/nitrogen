@@ -17,6 +17,8 @@ import createPages from "./pages.ts";
 import runBench from "../../tools/bench.ts";
 import runSmoke from "./smoke.ts";
 import type { Library } from "./types.ts";
+import { showTabMenu } from "./tabMenu.ts";
+import type { Flag } from "@sumi/shared/model";
 const bench = process.argv.includes("--bench");
 const smoke = bench || process.argv.includes("--smoke");
 
@@ -164,20 +166,6 @@ ipcMain.handle("run", async (e, op, x, y) => {
     case "window":
       await newWindow();
       break;
-    case "detach": {
-      const t = group.local(win).find((a) => a.id === x);
-      if (!t) return;
-      const dest = await newWindow();
-      if (!group.windows.has(dest)) return;
-      if (!tabs.includes(t) || t.owner !== win) {
-        dest.destroy();
-        return;
-      }
-      group.move(t, dest);
-      dest.current = t;
-      group.focus(dest);
-      break;
-    }
     case "merge":
       if (
         [...group.windows].some((src) => src !== win && src.scriptDirty) &&
@@ -199,16 +187,37 @@ ipcMain.handle("run", async (e, op, x, y) => {
     case "init":
       send();
       return;
-    case "policy": {
+    case "detach":
+    case "policy":
+    case "tabMenu": {
       const t = group.local(win).find((a) => a.id === x);
       if (!t) return;
-      if (!t.locked && (y === "locked" || y === "app")) t.v?.webContents.stop();
-      policy.toggle(tabs, t, y);
-      if (t.persistent || t.protected || !t.sleepEnabled) t.wake();
-      updateIdle(t);
-      t.notice = "";
-      saveTabs();
-      return;
+      const owned = () => t.owner === win && tabs.includes(t);
+      const change = (key: Flag | "app") => {
+        if (!owned()) return;
+        if (!t.locked && (key === "locked" || key === "app")) t.v?.webContents.stop();
+        policy.toggle(tabs, t, key);
+        if (t.persistent || t.protected || !t.sleepEnabled) t.wake();
+        updateIdle(t);
+        t.notice = "";
+        saveTabs();
+      };
+      const detach = async () => {
+        if (!owned()) return;
+        const dest = await newWindow();
+        if (!group.windows.has(dest)) return;
+        if (!owned()) {
+          dest.destroy();
+          return;
+        }
+        group.move(t, dest);
+        dest.current = t;
+        group.focus(dest);
+        layout();
+      };
+      if (op === "detach") return detach();
+      if (op === "policy") return change(y);
+      return showTabMenu(t, y, change, detach);
     }
     case "new":
       open(win, x, y);

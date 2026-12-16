@@ -3,12 +3,9 @@ import search from "@material-symbols/svg-400/rounded/search.svg?raw";
 import eco from "@material-symbols/svg-400/rounded/eco.svg?raw";
 import globe from "@material-symbols/svg-400/rounded/public.svg?raw";
 import select_window from "@material-symbols/svg-400/rounded/select_window.svg?raw";
-import tab_move from "@material-symbols/svg-400/rounded/tab_move.svg?raw";
 import call_merge from "@material-symbols/svg-400/rounded/call_merge.svg?raw";
 import recycling from "@material-symbols/svg-400/rounded/recycling.svg?raw";
-import keep from "@material-symbols/svg-400/rounded/keep.svg?raw";
 import lock from "@material-symbols/svg-400/rounded/lock.svg?raw";
-import more_horiz from "@material-symbols/svg-400/rounded/more_horiz.svg?raw";
 import s0 from "@material-symbols/svg-400/rounded/filter_vintage.svg?raw";
 import s1 from "@material-symbols/svg-400/rounded/add.svg?raw";
 import s2 from "@material-symbols/svg-400/rounded/bookmarks.svg?raw";
@@ -37,12 +34,9 @@ const icons = {
   eco,
   public: globe,
   select_window,
-  tab_move,
   call_merge,
   recycling,
-  keep,
   lock,
-  more_horiz,
   filter_vintage: s0,
   add: s1,
   bookmarks: s2,

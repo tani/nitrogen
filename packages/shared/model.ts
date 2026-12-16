@@ -35,6 +35,7 @@ type Command =
   | ["dirty", boolean]
   | ["window" | "merge" | "init"]
   | ["detach", number]
+  | ["tabMenu", number, { x: number; y: number }]
   | ["policy", number, Flag | "app"]
   | ["new" | "go", string, string]
   | ["show", number | null]

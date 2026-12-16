@@ -48,57 +48,16 @@
 .tab button:disabled {
   cursor: default;
 }
-.tab button[aria-expanded="true"] {
-  background: #38574c;
-}
-.tab:not(:hover):not(:has(:focus-visible)):not([data-expanded="true"]) button:not(:first-child) {
+.tab:not(:hover):not(:has(:focus-visible)) button:not(:first-child) {
   display: none;
 }
-.tab:not(:hover):not(:has(:focus-visible)):not([data-expanded="true"]) button:first-child {
+.tab:not(:hover):not(:has(:focus-visible)) button:first-child {
   padding-right: 10px;
 }
-.settings {
-  padding: 12px;
-  background: #29443e;
-  border-radius: 12px;
-  margin: 4px 0 10px;
-  display: grid;
-  gap: 9px;
-  grid-template-columns: minmax(0, 1fr);
-  font-size: 13px;
-}
-.settings strong,
 .notice {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.settings label {
-  display: flex;
-  gap: 7px;
-  align-items: center;
-  cursor: pointer;
-}
-.settings input {
-  width: 15px;
-  height: 15px;
-  flex: none;
-  accent-color: #c3e69e;
-  margin: 0;
-}
-.settings p {
-  font-size: 11px;
-  line-height: 1.6;
-  margin: 0;
-  color: #b3ccc3;
-}
-.settings .preset {
-  background: #c3e69e;
-  color: #193831;
-  text-align: center;
-  padding: 7px;
-}
-.notice {
   font-size: 11px;
   color: #ffd195;
   padding-bottom: 6px;
