@@ -1,5 +1,4 @@
-import { app, type WebContents } from "electron";
-import { positionPage, type LiveTab, type ShellWindow } from "@sumi/tabs";
+import { positionPage, type LiveTab } from "@sumi/tabs";
 import type { Context, ExtensionHost } from "./extensions.ts";
 
 export function activateFind(host: ExtensionHost, sendTo: Context["sendTo"]) {
@@ -54,31 +53,6 @@ export function activateFind(host: ExtensionHost, sendTo: Context["sendTo"]) {
     }
   });
 
-  // Handle shortcuts before a focused web page can consume them.
-  function shortcuts(wc: WebContents, current: () => LiveTab | undefined) {
-    wc.on("before-input-event", (event, input) => {
-      if (input.type !== "keyDown" || input.isComposing) return;
-      const tab = current();
-      if (!tab) return;
-      if (input.key === "Escape" && tab.find && wc === tab.v?.webContents) {
-        event.preventDefault();
-        close(tab);
-        return;
-      }
-      const primary =
-        process.platform === "darwin" ? input.meta && !input.control : input.control && !input.meta;
-      if (!primary || input.alt) return;
-      const key = input.key.toLowerCase();
-      if (key !== "g" && (key !== "f" || input.shift)) return;
-      event.preventDefault();
-      const action = key === "f" ? "find" : input.shift ? "findPrevious" : "findNext";
-      tab.owner.webContents.send("menu", action);
-    });
-  }
-  app.on("browser-window-created", (_, win: ShellWindow) =>
-    shortcuts(win.webContents, () => win.current),
-  );
-
   host.watch((tab, wc) => {
     wc.on("found-in-page", (_, result) => {
       if (
@@ -90,6 +64,5 @@ export function activateFind(host: ExtensionHost, sendTo: Context["sendTo"]) {
       tab.owner.webContents.send("find-result", tab.id, result.activeMatchOrdinal, result.matches);
     });
     wc.on("did-navigate", () => close(tab));
-    shortcuts(wc, () => (tab.owner.current === tab ? tab : undefined));
   });
 }

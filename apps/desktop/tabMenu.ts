@@ -2,6 +2,7 @@ import { Menu, type MenuItemConstructorOptions } from "electron";
 import type { LiveTab, ShellWindow } from "@sumi/tabs";
 import type { Extensions } from "@sumi/shared/extensions";
 import type { Flag } from "@sumi/shared/model";
+import type { TabCommand } from "@sumi/shared/tabActions";
 
 const options = [
   ["locked", "別ドメインへの移動禁止"],
@@ -19,10 +20,19 @@ export function showTabMenu(
   change: (key: Flag | "app") => void,
   detach: () => void,
   extensions: Extensions,
+  run: (...args: TabCommand) => void,
 ) {
   const win = tab.owner;
   const items: MenuItemConstructorOptions[] = [
     { label: new URL(tab.u).hostname, enabled: false },
+    { type: "separator" },
+    { id: "duplicate", label: "タブを複製", click: () => run("duplicate", tab.id) },
+    {
+      id: "mute",
+      label: tab.muted ? "タブの消音を解除" : "タブを消音",
+      click: () => run("mute", tab.id),
+    },
+    { id: "detach", label: "別ウィンドウに移動", click: detach },
     { type: "separator" },
   ];
   if (extensions["tab-policies"] && tab.c !== "private") {
@@ -47,7 +57,25 @@ export function showTabMenu(
     });
   }
   if (extensions["tab-policies"] || extensions["tab-sleep"]) items.push({ type: "separator" });
-  items.push({ id: "detach", label: "別ウィンドウに移動", click: detach });
+  items.push(
+    {
+      id: "close",
+      label: "タブを閉じる",
+      enabled: !tab.protected,
+      click: () => run("close", tab.id),
+    },
+    {
+      id: "closeOthers",
+      label: "ほかのタブを閉じる",
+      click: () => run("closeOthers", tab.id),
+    },
+    {
+      id: "closeRight",
+      label: "下のタブを閉じる",
+      click: () => run("closeRight", tab.id),
+    },
+    { id: "reopen", label: "閉じたタブを開き直す", click: () => run("reopen") },
+  );
   openMenus.get(win)?.closePopup(win);
   const menu = Menu.buildFromTemplate(items);
   openMenus.set(win, menu);

@@ -1,10 +1,19 @@
 import type { panelNames, containerNames } from "./chrome.ts";
 import type { Extensions } from "./extensions.ts";
+import type { Action, Bindings } from "./commands.ts";
+import type { DownloadCommand, DownloadState } from "./downloads.ts";
+import type { PrivacyCommand, PrivacyState } from "./privacy.ts";
+import type { HistoryCommand, HistoryState } from "./history.ts";
+import type { TabCommand } from "./tabActions.ts";
 
 export type Flag = "locked" | "protected" | "persistent" | "recycle" | "sleepEnabled";
 export interface Tab extends Record<Flag, boolean> {
   translation?: string;
   sleeping?: boolean;
+  muted?: boolean;
+  audible?: boolean;
+  loading?: boolean;
+  failure?: string;
   notice?: string;
   iconVersion?: number;
   id: number;
@@ -19,22 +28,13 @@ export interface Script {
   code: string;
   enabled: boolean;
 }
-export type MenuAction =
-  | "address"
-  | "find"
-  | "findNext"
-  | "findPrevious"
-  | "newTab"
-  | "closeTab"
-  | "reload"
-  | "book"
-  | "sidebar"
-  | "translate"
-  | "back"
-  | "forward"
-  | Tab["c"]
-  | (typeof panelNames)[keyof typeof panelNames];
-export interface State {
+export type MenuAction = Action | Tab["c"] | (typeof panelNames)[keyof typeof panelNames];
+export interface State extends DownloadState, PrivacyState, HistoryState {
+  bindings?: Bindings;
+  recording?: Action;
+  shortcutError?: string;
+  zoom?: number;
+  settingsTab?: number;
   sidebarHidden: boolean;
   canGoBack: boolean;
   canGoForward: boolean;
@@ -51,6 +51,13 @@ export interface State {
   pub?: string;
 }
 type Command =
+  | DownloadCommand
+  | PrivacyCommand
+  | HistoryCommand
+  | TabCommand
+  | ["settings", number | null]
+  | ["binding", Action | null, "record" | "clear" | "reset"]
+  | ["hardReload" | "stop" | "retry" | "zoomIn" | "zoomOut" | "zoomReset"]
   | ["find", number, "open" | "next" | "previous" | "close" | { text: string }]
   | ["translate", number]
   | ["rest"]
@@ -77,9 +84,10 @@ declare global {
       run: (...args: Command) => Promise<string | undefined>;
       listen: (f: (s: State) => void) => void;
       count: (f: (n: number) => void) => void;
+      target: (f: (tab: number, link: string) => void) => void;
       findResult: (f: (id: number, active: number, matches: number) => void) => () => void;
     };
   }
 }
 export const run = window.host.run;
-export type Panel = { state: State; launch: (url: string) => void };
+export type Panel = { state: State; launch: (url: string) => void; box?: Tab["c"] };

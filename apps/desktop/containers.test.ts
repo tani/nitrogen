@@ -13,8 +13,28 @@ import type { ShellWindow } from "@sumi/tabs";
 
 // The page reports the HttpOnly cookie the server actually received, independently of the shell.
 let site: string, other: string;
+let offline = false;
 const server = createServer((req, res) => {
   const path = req.url!;
+  if (path === "/offline" && offline) {
+    res.destroy();
+    return;
+  }
+  if (path === "/loading") {
+    res.writeHead(200, { "Content-Type": "text/html" });
+    res.write("<title>Loading</title><p>Loading…</p>");
+    return;
+  }
+  if (path === "/file" || path === "/large") {
+    res.writeHead(200, {
+      "Content-Disposition": `attachment; filename="${path.slice(1)}.txt"`,
+      "Content-Type": "application/octet-stream",
+      "Content-Length": path === "/file" ? 4 : 1_000_000,
+    });
+    if (path === "/file") res.end("Sumi");
+    else res.write(Buffer.alloc(65536));
+    return;
+  }
   const account = req.headers.cookie?.match(/account=(\w+)/)?.[1] ?? "anonymous";
   const login = path.match(/^\/login\/(personal|work|private)$/)?.[1];
   if (path === "/redirect") {
@@ -201,7 +221,12 @@ describe("Electron", () => {
     const work = { c: "work", u: site + "/saved", protected: true };
     await writeFile(file, JSON.stringify({ books: [], scripts: [], feeds: [], savedTabs: [work] }));
     await launch("--disable-sumi-extensions=containers,adblock,rss,userscripts,tab-sleep");
-    expect(await page.locator("nav button").allTextContents()).toEqual(["ブックマーク", "Nostr"]);
+    expect(await page.locator("nav button").allTextContents()).toEqual([
+      "ブックマーク",
+      "Nostr",
+      "履歴",
+      "ダウンロード",
+    ]);
     await expect(run("read", site)).rejects.toThrow("Unavailable command");
     await expect(run("pull", "wss://example.org")).rejects.toThrow("Unavailable command");
     expect(await win.evaluate((w) => w.current?.id)).toBeUndefined();
@@ -324,24 +349,26 @@ describe("Electron", () => {
     expect(await bounds()).toEqual(initial);
   });
 
+  // CDP key events bypass Electron's before-input-event and native accelerators.
+  const shortcut = (keyCode: string, shift = false) =>
+    win.evaluate(
+      (w, { keyCode, shift }) => {
+        const guest = w.current?.v?.webContents;
+        const target = guest?.isFocused() ? guest : w.webContents;
+        const modifiers: Electron.KeyboardInputEvent["modifiers"] = [
+          process.platform === "darwin" ? "meta" : "control",
+        ];
+        if (shift) modifiers.push("shift");
+        for (const type of ["keyDown", "keyUp"] as const)
+          target.sendInputEvent({ type, keyCode, modifiers });
+      },
+      { keyCode, shift },
+    );
+
   test("ページにフォーカスがある状態からショートカットで検索し、完了でページに戻る", async () => {
     await launch();
     await open("/find", "personal");
     await win.evaluate((w) => w.current!.v!.webContents.focus());
-    const shortcut = (keyCode: string, shift = false) =>
-      win.evaluate(
-        (w, { keyCode, shift }) => {
-          const guest = w.current!.v!.webContents;
-          const target = guest.isFocused() ? guest : w.webContents;
-          const modifiers: Electron.KeyboardInputEvent["modifiers"] = [
-            process.platform === "darwin" ? "meta" : "control",
-          ];
-          if (shift) modifiers.push("shift");
-          for (const type of ["keyDown", "keyUp"] as const)
-            target.sendInputEvent({ type, keyCode, modifiers });
-        },
-        { keyCode, shift },
-      );
     const input = page.getByRole("searchbox");
     await shortcut("F");
     await input.fill("東京");
@@ -382,6 +409,203 @@ describe("Electron", () => {
     expect(await page.getByRole("button", { name: "ページ内を検索" }).count()).toBe(0);
     expect(await page.getByLabel("URL または検索語").count()).toBe(1);
     await expect(run("find", id, "open")).rejects.toThrow("Unavailable command");
+  });
+
+  test("キー変更が即時反映され、競合を拒否して再起動後も検索できる", async () => {
+    await launch();
+    await open("/find", "personal");
+    await page.getByRole("button", { name: "設定", exact: true }).click();
+    const record = page.getByRole("button", { name: "ページ内を検索…のキーを変更" });
+    await record.click();
+    await expect.poll(() => record.getAttribute("aria-pressed")).toBe("true");
+    await shortcut("L");
+    await page.getByText(/使用中です/).waitFor();
+    await record.click();
+    await expect.poll(() => record.getAttribute("aria-pressed")).toBe("true");
+    await shortcut("K");
+    await expect.poll(() => record.textContent()).toContain("K");
+    await page.getByRole("button", { name: "完了", exact: true }).click();
+    await current(site + "/find", "personal");
+    await shortcut("K");
+    await page.getByRole("searchbox").fill("東京");
+    await page.getByText("1 / 3").waitFor();
+    await app.close();
+    await launch();
+    await open("/find", "personal");
+    await shortcut("K");
+    await page.getByRole("searchbox").waitFor();
+    await run("binding", "find", "clear");
+    await page.getByRole("searchbox").press("Escape");
+    await page.getByRole("searchbox").waitFor({ state: "detached" });
+    await shortcut("K");
+    await shortcut("L");
+    await expect
+      .poll(() => page.locator("#address input").evaluate((e) => e === document.activeElement))
+      .toBe(true);
+    expect(await page.getByRole("searchbox").count()).toBe(0);
+    await run("binding", null, "reset");
+    await shortcut("F");
+    await page.getByRole("searchbox").waitFor();
+  });
+
+  test("複製、並べ替え、消音と閉じたタブの復元は履歴と保護を維持する", async () => {
+    await launch();
+    const a = await open("/before", "work");
+    await enter(site + "/after");
+    await current(site + "/after", "work");
+    await run("policy", a, "protected");
+    await run("duplicate");
+    await expect.poll(() => win.evaluate((w) => w.current?.id)).not.toBe(a);
+    const b = await current(site + "/after", "work");
+    await run("mute");
+    expect(await win.evaluate((w) => w.current!.v!.webContents.isAudioMuted())).toBe(true);
+    const c = await open("/last", "private");
+    await run("moveTab", c, { target: b, after: false });
+    await run("tabNumber", 1);
+    await current(site + "/after", "work");
+    await run("nextTab");
+    await current(site + "/last", "private");
+    await run("closeRight");
+    await run("reopen");
+    await current(site + "/after", "work");
+    expect(await win.evaluate((w) => w.current!.v!.webContents.isAudioMuted())).toBe(true);
+    await run("back");
+    await current(site + "/before", "work");
+    await run("previousTab");
+    await current(site + "/last", "private");
+    await run("closeOthers");
+    await expect.poll(() => page.locator("details button[aria-current]").count()).toBe(2);
+    await run("show", a);
+    await current(site + "/after", "work");
+  });
+
+  test("コンテナ別の履歴とアドレス候補は一時タブを記録せず、削除を反映する", async () => {
+    await launch();
+    await open("/secret", "private");
+    await open("/office", "work");
+    const first = await open("/walk", "personal");
+    await open("/other", "personal");
+    const address = page.locator("#address input");
+    await address.fill("walk");
+    await page.getByRole("option", { name: /タブに切り替え/ }).waitFor();
+    await address.press("ArrowDown");
+    await address.press("Enter");
+    expect(await current(site + "/walk", "personal")).toBe(first);
+    await page.getByRole("button", { name: "履歴", exact: true }).click();
+    const history = page.getByLabel("履歴を検索");
+    await history.fill("walk");
+    await page.locator(`main button[title="${site}/walk"]`).waitFor();
+    await page.getByRole("button", { name: "削除", exact: true }).click();
+    await page.getByText("一致する履歴はありません。").waitFor();
+    const saved = JSON.parse(await readFile(join(profile, "library.json"), "utf8")).history;
+    expect(saved.map((v: { u: string }) => v.u)).toEqual([site + "/other", site + "/office"]);
+  });
+
+  test("サイトの権限をオリジンに限定し、選択したコンテナだけのデータを消去する", async () => {
+    await launch();
+    const personal = await login("personal");
+    const id = await login("work");
+    await page.getByRole("button", { name: "サイト情報", exact: true }).click();
+    await page.getByText(/HTTP ·/).waitFor();
+    const permission = page.getByRole("switch", { name: "カメラ" });
+    await permission.click();
+    await expect.poll(() => permission.isChecked()).toBe(true);
+    await expect(
+      run(
+        "sitePermission",
+        { id, c: "work", origin: other },
+        { permission: "camera", allow: true },
+      ),
+    ).rejects.toThrow("Invalid site");
+    await run("clearData", "work", ["cookies", "storage", "cache"]);
+    await page.getByRole("button", { name: "完了", exact: true }).click();
+    await current(site + "/inbox", "work");
+    await enter(site + "/cleared");
+    await current(site + "/cleared", "work");
+    await account("anonymous");
+    const camera = () => guest("navigator.permissions.query({name:'camera'}).then(p=>p.state)");
+    expect(await camera()).toBe("granted");
+    await run("show", personal);
+    await current(site + "/inbox", "personal");
+    await account("personal");
+    expect(await camera()).not.toBe("granted");
+  });
+
+  test("ダウンロードの進行・取消と実ファイルの保存", async () => {
+    await launch();
+    await open("/start", "personal");
+    async function download(path: string) {
+      await win.evaluate(
+        (w, { url, file }) => {
+          const wc = w.current!.v!.webContents;
+          wc.session.once("will-download", (_, item) => item.setSavePath(file));
+          wc.downloadURL(url);
+        },
+        { url: site + "/" + path, file: join(profile, path + ".txt") },
+      );
+    }
+    await download("large");
+    await page.getByRole("button", { name: "ダウンロード", exact: true }).click();
+    await page.getByRole("button", { name: "large.txt をキャンセル" }).click();
+    await page.getByText(/キャンセルしました/).waitFor();
+    await run("show", "recent");
+    await current(site + "/start", "personal");
+    await download("file");
+    await page.getByRole("button", { name: "ダウンロード", exact: true }).click();
+    await page.getByRole("button", { name: "file.txt の保存先を表示" }).waitFor();
+    expect(await readFile(join(profile, "file.txt"), "utf8")).toBe("Sumi");
+  });
+
+  test("拡大とリセット、読み込み停止、接続失敗後の再試行", async () => {
+    await launch();
+    await open("/start", "personal");
+    await run("zoomIn");
+    expect(await win.evaluate((w) => w.current!.v!.webContents.getZoomFactor())).toBeGreaterThan(1);
+    await run("zoomReset");
+    expect(await win.evaluate((w) => w.current!.v!.webContents.getZoomFactor())).toBe(1);
+    await enter(site + "/loading");
+    await page.getByRole("button", { name: "読み込みを停止" }).click();
+    await page.getByRole("button", { name: "再読み込み" }).waitFor();
+    offline = true;
+    try {
+      await enter(site + "/offline");
+      await page.getByRole("button", { name: "再試行" }).waitFor();
+    } finally {
+      offline = false;
+    }
+    await page.getByRole("button", { name: "再試行" }).click();
+    await current(site + "/offline", "personal");
+    await expect.poll(() => win.evaluate((w) => w.current!.v!.getVisible())).toBe(true);
+  });
+
+  test("修飾クリックと中クリックで元ページを残し同じコンテナのタブを開く", async () => {
+    await launch();
+    const first = await open("/origin", "work");
+    for (const button of ["left", "middle"] as const) {
+      await win.evaluate(async (w, button) => {
+        const wc = w.current!.v!.webContents;
+        const { x, y } = await wc.executeJavaScript(
+          "document.getElementById('link').getBoundingClientRect().toJSON()",
+        );
+        wc.focus();
+        for (const type of ["mouseDown", "mouseUp"] as const)
+          wc.sendInputEvent({
+            type,
+            x: Math.round(x) + 2,
+            y: Math.round(y) + 2,
+            button,
+            clickCount: 1,
+            modifiers:
+              button === "left" ? [process.platform === "darwin" ? "meta" : "control"] : [],
+          });
+      }, button);
+      await expect.poll(() => page.locator("details button[aria-current]").count()).toBe(2);
+      expect(await current(site + "/origin", "work")).toBe(first);
+      await run("nextTab");
+      const newId = await current(site + "/link", "work");
+      await run("close", newId);
+      await current(site + "/origin", "work");
+    }
   });
 
   describe("コンテナタブ", () => {

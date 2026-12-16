@@ -32,6 +32,23 @@
   font-variant-numeric: tabular-nums;
   color: var(--secondary);
 }
+.tree [data-drop] {
+  position: relative;
+}
+.tree [data-drop]::before {
+  content: "";
+  position: absolute;
+  inset: 0 3px auto;
+  z-index: 1;
+  height: 2px;
+  background-color: var(--link);
+  box-shadow: 0 0 0 1px var(--surface);
+  pointer-events: none;
+}
+.tree [data-drop="after"]::before {
+  top: auto;
+  bottom: 0;
+}
 .tab {
   margin-bottom: 2px;
 }
@@ -59,10 +76,12 @@
 .tab button:first-child svg:last-child {
   opacity: 0.72;
 }
-.tab button:last-child {
+.tab button:not(:first-child) {
   padding: 6px;
-  margin-right: 2px;
   border-radius: 50%;
+}
+.tab button:last-child {
+  margin-right: 2px;
 }
 .tab button:disabled {
   opacity: 0.8;

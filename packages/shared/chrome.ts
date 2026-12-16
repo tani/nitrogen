@@ -8,5 +8,7 @@ export const panelNames = {
   rss: "RSS リーダー",
   userscripts: "スクリプト",
   nostr: "Nostr",
+  history: "履歴",
+  downloads: "ダウンロード",
 } as const;
 export const containerNames = { personal: "個人", work: "仕事", private: "一時" } as const;

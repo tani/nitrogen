@@ -1,10 +1,15 @@
 import type { BrowserWindow, NavigationEntry, Session, WebContentsView } from "electron";
 import type { Tab } from "@sumi/shared/model.ts";
+import type { Action } from "@sumi/shared/commands.ts";
 import { getDomain } from "tldts";
 import { findBarHeight, sidebarWidth, toolbarHeight } from "@sumi/shared/chrome.ts";
 
 export interface ShellWindow extends BrowserWindow {
   current?: LiveTab;
+  settingsTab?: number;
+  suggestions?: number;
+  recording?: Action;
+  shortcutError?: string;
   scriptDirty?: boolean;
   sidebarHidden?: boolean;
   selectedContainer?: Tab["c"];
@@ -33,14 +38,17 @@ export function stack(u: string) {
 }
 export function layout(win: ShellWindow, tabs: LiveTab[], active?: LiveTab) {
   active?.wake?.();
-  for (const t of tabs) t.v?.setVisible(t === active);
+  for (const t of tabs) t.v?.setVisible(t === active && !t.failure);
   if (active) positionPage(win, active);
 }
 
 export function positionPage(win: ShellWindow, tab: LiveTab) {
   const [width, height] = win.getContentSize();
   const x = win.sidebarHidden ? 0 : sidebarWidth;
-  const y = toolbarHeight + (tab.find ? findBarHeight : 0);
+  const y = Math.max(
+    toolbarHeight + (tab.find ? findBarHeight : 0),
+    Math.min(height - 1, win.suggestions ?? 0),
+  );
   tab.v!.setBounds({ x, y, width: width - x, height: height - y });
 }
 
@@ -60,9 +68,6 @@ export function container<S extends ContainerSession>(
   const s = session.fromPartition(c === "private" ? "temporary" : "persist:" + c);
   if (!sessions.has(s)) {
     sessions.add(s);
-    s.setPermissionRequestHandler((a, b, cb) => cb(false));
-    s.setPermissionCheckHandler(() => false);
-    s.on("will-download", (e) => e.preventDefault());
     setup(s);
   }
   return s;

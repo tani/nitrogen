@@ -42,7 +42,7 @@ export default async function smoke(
 
 async function shell(js: SmokeContext["js"]) {
   await wait(350);
-  assert.equal(await js("document.querySelectorAll('nav button').length"), 4);
+  assert(await js("document.querySelector('nav').textContent.includes('履歴')"));
   assert(
     await js(
       "document.querySelector('header canvas').width > 0 && document.activeElement.matches('#address input')",

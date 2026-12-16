@@ -1,85 +1,88 @@
 import { BrowserWindow, Menu, MenuItem, type MenuItemConstructorOptions } from "electron";
-import { containerNames, panelNames } from "@sumi/shared/chrome.ts";
+import { containerNames } from "@sumi/shared/chrome.ts";
+import { commands, available, type Action } from "@sumi/shared/commands.ts";
 import type { Extensions } from "@sumi/shared/extensions";
 import type { MenuAction } from "@sumi/shared/model";
 import type { ShellWindow } from "@sumi/tabs";
 
 const containerKeys = Object.keys(containerNames) as (keyof typeof containerNames)[];
 
-function item(action: MenuAction, label: string, accelerator?: string): MenuItemConstructorOptions {
-  return {
-    id: action,
-    label,
-    accelerator,
-    click(_, win) {
-      if (!(win instanceof BrowserWindow)) return;
-      if (action === "address" || action === "newTab") win.webContents.focus();
-      win.webContents.send("menu", action);
-    },
-  };
-}
-
-export function installMenu(newWindow: () => Promise<BrowserWindow>, extensions: Extensions) {
-  const panels = (Object.keys(panelNames) as (keyof typeof panelNames)[])
-    .filter((id) => extensions[id])
-    .map((id) => item(panelNames[id], panelNames[id]));
-  const navigation: MenuItemConstructorOptions[] = [
-    item("back", "戻る", "Cmd+["),
-    item("forward", "進む", "Cmd+]"),
-    item("address", "アドレスバーを選択", "Cmd+L"),
-  ];
+export function installMenu(
+  extensions: Extensions,
+  key: (id: Action) => string,
+  invoke: (win: ShellWindow, id: MenuAction) => void,
+) {
+  function item(id: Action): MenuItemConstructorOptions {
+    return {
+      id,
+      label: commands[id].label,
+      accelerator: key(id).replace("+Arrow", "+") || undefined,
+      click(_, win) {
+        if (win instanceof BrowserWindow) invoke(win, id);
+      },
+    };
+  }
+  const items = (...ids: Action[]) => ids.filter((id) => available(id, extensions)).map(item);
+  const separator = { type: "separator" } as const;
+  const navigation = items("back", "forward", "address", "site");
   if (extensions.containers) {
     navigation.push({
       label: "コンテナ",
-      submenu: containerKeys.map((key) => ({
-        ...item(key, containerNames[key]),
+      submenu: containerKeys.map((id) => ({
+        ...item(id),
+        label: containerNames[id],
         type: "radio" as const,
       })),
     });
   }
-  if (extensions.bookmarks) {
-    navigation.push(
-      { type: "separator" },
-      { ...item("book", "ブックマークを切り替える", "Cmd+D"), type: "checkbox" },
-    );
-  }
+  if (extensions.bookmarks) navigation.push(separator, { ...item("book"), type: "checkbox" });
+  const edit = [
+    ...items("undo", "redo"),
+    separator,
+    ...items("cut", "copy", "paste", "pasteAndMatchStyle", "selectAll"),
+  ];
+  if (extensions["find-in-page"])
+    edit.push(separator, ...items("find", "findNext", "findPrevious"));
   const menu = Menu.buildFromTemplate([
     { role: "appMenu" },
     {
       label: "ファイル",
       submenu: [
-        item("newTab", "新しいタブ", "Cmd+T"),
-        { label: "新しいウィンドウ", accelerator: "Cmd+N", click: newWindow },
-        { type: "separator" },
-        item("closeTab", "タブを閉じる", "Cmd+W"),
-        { role: "close", label: "ウィンドウを閉じる", accelerator: "Cmd+Shift+W" },
+        ...items("newTab", "window", "reopen"),
+        separator,
+        ...items("closeTab", "closeWindow"),
+        ...(extensions.downloads ? [separator, ...items("savePage", "pdf", "print")] : []),
       ],
     },
-    { role: "editMenu", id: "edit" },
+    { label: "編集", submenu: edit },
     {
       label: "表示",
       submenu: [
-        item("sidebar", "サイドバーを隠す", "Cmd+Ctrl+S"),
-        ...panels,
-        { type: "separator" },
-        item("reload", "ページを再読み込み", "Cmd+R"),
-        ...(extensions.translate
-          ? [{ ...item("translate", "ページ翻訳"), type: "checkbox" as const }]
-          : []),
-        { type: "separator" },
-        { role: "togglefullscreen" },
+        ...items("sidebar", "bookmarks", "rss", "userscripts", "nostr", "history", "downloads"),
+        separator,
+        ...items("reload", "hardReload"),
+        key("stop") === "Escape" ? { ...item("stop"), accelerator: undefined } : item("stop"),
+        ...(extensions.translate ? [{ ...item("translate"), type: "checkbox" as const }] : []),
+        separator,
+        ...items("zoomIn", "zoomOut", "zoomReset", "fullscreen"),
       ],
     },
     { label: "移動", submenu: navigation },
+    {
+      label: "タブ",
+      submenu: [
+        ...items("previousTab", "nextTab"),
+        {
+          label: "タブを選択",
+          submenu: items("tab1", "tab2", "tab3", "tab4", "tab5", "tab6", "tab7", "tab8", "tab9"),
+        },
+        separator,
+        ...items("duplicate", "mute", "closeOthers", "closeRight", "merge"),
+      ],
+    },
     { role: "windowMenu" },
   ]);
-  if (extensions["find-in-page"]) {
-    const edit = menu.getMenuItemById("edit")!.submenu!;
-    edit.append(new MenuItem({ type: "separator" }));
-    edit.append(new MenuItem(item("find", "ページ内を検索…", "Cmd+F")));
-    edit.append(new MenuItem(item("findNext", "次を検索", "Cmd+G")));
-    edit.append(new MenuItem(item("findPrevious", "前を検索", "Cmd+Shift+G")));
-  }
+  menu.items[0].submenu!.insert(2, new MenuItem(item("settings")));
   Menu.setApplicationMenu(menu);
 }
 
@@ -96,6 +99,23 @@ export function updateMenu(win: ShellWindow, books: string[], extensions: Extens
   command("back").enabled = history?.canGoBack() ?? false;
   command("forward").enabled = history?.canGoForward() ?? false;
   command("reload").enabled = !!tab;
+  for (const id of [
+    "hardReload",
+    "site",
+    "duplicate",
+    "mute",
+    "closeOthers",
+    "closeRight",
+    "print",
+    "pdf",
+    "savePage",
+    "zoomIn",
+    "zoomOut",
+    "zoomReset",
+  ] as const) {
+    if (available(id, extensions)) command(id).enabled = !!tab;
+  }
+  command("stop").enabled = !!tab?.loading;
   if (extensions["find-in-page"]) {
     command("find").enabled = !!tab;
     command("findNext").enabled = !!tab?.find;

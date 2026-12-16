@@ -1,0 +1,58 @@
+.tabs,
+.search,
+.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tabs {
+  margin: 0 0 22px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 14px;
+}
+.tabs button {
+  padding: 6px 12px;
+}
+.tabs button:last-child {
+  margin-left: auto;
+  color: var(--link);
+}
+.tabs button[aria-pressed="true"],
+.row button[aria-pressed="true"] {
+  background: var(--accent);
+  color: white;
+}
+.row {
+  padding: 7px 0;
+}
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+.row span {
+  flex: 1;
+}
+.row button:first-of-type {
+  min-width: 92px;
+  background: var(--field);
+  box-shadow: var(--shadow);
+  font-variant-numeric: tabular-nums;
+}
+.row button:first-of-type:hover {
+  background: var(--pressed);
+}
+.row button:first-of-type[aria-pressed="true"] {
+  background: var(--accent);
+}
+.row button:not(:first-of-type) {
+  font-size: 12px;
+  color: var(--link);
+}
+p.problem {
+  position: sticky;
+  top: 0;
+  background: var(--group);
+  padding: 10px;
+  color: var(--danger);
+  border-radius: 10px;
+  z-index: 1;
+}

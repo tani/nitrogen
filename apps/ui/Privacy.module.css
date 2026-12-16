@@ -1,0 +1,76 @@
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  min-height: 40px;
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+}
+.line + .line,
+.certificate {
+  border-top: 1px solid var(--line);
+}
+.line > div {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.line select {
+  border-radius: 7px;
+  padding: 4px 8px;
+  background: var(--field);
+}
+.line input:not([role="switch"]) {
+  flex: none;
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  box-shadow: none;
+  padding: 0;
+}
+.line input:focus-visible {
+  outline: 3px solid var(--accent);
+}
+.line button,
+.warning {
+  color: var(--danger);
+}
+.line small,
+.connection small {
+  display: block;
+  margin-top: 3px;
+  color: var(--secondary);
+  font-size: 12px;
+}
+.connection {
+  overflow-wrap: anywhere;
+}
+.connection strong {
+  font-size: 15px;
+}
+.connection > small:first-of-type {
+  margin-bottom: 12px;
+}
+.certificate {
+  margin-top: 12px;
+  padding-top: 8px;
+}
+.certificate summary {
+  color: var(--link);
+  border-radius: 6px;
+  padding: 4px;
+}
+.certificate dl {
+  display: grid;
+  grid-template-columns: minmax(5em, 30%) minmax(0, 1fr);
+  gap: 8px 14px;
+}
+.certificate dt {
+  color: var(--secondary);
+}
+.certificate dd {
+  margin: 0;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+}

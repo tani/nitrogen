@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { tmpdir } from "node:os";
 import { url } from "@sumi/shared";
-import { stack, type LiveTab, type ShellWindow } from "@sumi/tabs";
+import { positionPage, stack, type LiveTab, type ShellWindow } from "@sumi/tabs";
 import { extensionSet } from "@sumi/shared/extensions.ts";
 import * as policy from "@sumi/tabs/policy.ts";
 import { activate } from "./builtins.ts";
@@ -13,7 +13,12 @@ import windowGroup from "./windows.ts";
 import createPages from "./pages.ts";
 import type { Library } from "./types.ts";
 import { showTabMenu } from "./tabMenu.ts";
-import { installMenu, updateMenu } from "./menu.ts";
+import { updateMenu } from "./menu.ts";
+import { shortcuts } from "./shortcuts.ts";
+import { pageMenu } from "./pageMenu.ts";
+import { tabActions } from "./tabActions.ts";
+import { privacy } from "./privacy.ts";
+import { activateDownloads } from "./downloads.ts";
 import type { Flag } from "@sumi/shared/model";
 const bench = process.argv.includes("--bench");
 const smoke = bench || process.argv.includes("--smoke");
@@ -41,6 +46,9 @@ const tabs: LiveTab[] = [];
 const group = windowGroup(tabs);
 const host = new ExtensionHost();
 const context = { enabled, db, tabs, windows: group.windows, smoke, send, sendTo, save };
+const keys = shortcuts(context);
+let sites: ReturnType<typeof privacy>;
+let downloads: ReturnType<typeof activateDownloads> | undefined;
 const featuresForTabs = tabFeatures(context);
 const { saveTabs } = featuresForTabs;
 const { open, create, visit, block, layout } = createPages({
@@ -50,7 +58,14 @@ const { open, create, visit, block, layout } = createPages({
   host,
   enabled,
   saveTabs,
+  keys,
+  setup(session, c) {
+    sites.setup(session, c);
+    if (downloads) downloads.setup(session, c);
+    else session.on("will-download", (e) => e.preventDefault());
+  },
 });
+const actions = tabActions(context, group, create, layout, saveTabs);
 let scheduled = false;
 function send() {
   if (scheduled) return;
@@ -65,6 +80,17 @@ function sendTo(win: ShellWindow) {
   if (process.platform === "darwin") updateMenu(win, db.books, enabled);
   const history = win.current?.v?.webContents.navigationHistory;
   win.webContents.send("state", {
+    ...sites.state(win),
+    ...downloads?.state(win),
+    historyVersion: host.historyVersion,
+    bindings: db.bindings,
+    recording: win.recording,
+    shortcutError: win.shortcutError,
+    settingsTab: win.settingsTab,
+    zoom:
+      enabled.zoom && win.current?.v
+        ? Math.round(win.current.v.webContents.getZoomFactor() * 100)
+        : undefined,
     books: enabled.bookmarks ? db.books : [],
     feeds: enabled.rss ? db.feeds : [],
     scripts: enabled.userscripts ? db.scripts : [],
@@ -87,6 +113,9 @@ function sendTo(win: ShellWindow) {
           u,
           c,
           v,
+          loading,
+          failure,
+          muted,
           translation,
           sleepEnabled,
           iconVersion,
@@ -97,6 +126,10 @@ function sendTo(win: ShellWindow) {
           notice,
         }) => ({
           sleeping: !v,
+          audible: v?.webContents.isCurrentlyAudible(),
+          muted,
+          loading,
+          failure,
           translation,
           sleepEnabled,
           iconVersion,
@@ -129,6 +162,33 @@ ipcMain.handle("run", async (e, op, x, y) => {
   const active = win.current,
     wc = active?.v?.webContents;
   switch (op) {
+    case "binding":
+      return keys.configure(win, x, y);
+    case "settings":
+      if (x !== null && x !== 0 && !group.local(win).some((t) => t.id === x)) return;
+      win.settingsTab = x ?? undefined;
+      win.recording = undefined;
+      win.shortcutError = undefined;
+      sendTo(win);
+      return;
+    case "suggestions":
+      if (!active || !Number.isSafeInteger(x) || x < 0) return;
+      win.suggestions = x;
+      positionPage(win, active);
+      return;
+    case "reopen":
+    case "nextTab":
+    case "previousTab":
+      return actions.run(win, op);
+    case "duplicate":
+    case "mute":
+    case "closeOthers":
+    case "closeRight":
+      return x === undefined ? actions.run(win, op) : actions.run(win, op, x);
+    case "tabNumber":
+      return actions.run(win, op, x);
+    case "moveTab":
+      return actions.run(win, op, x, y);
     case "container":
       if (!enabled.containers || !["personal", "work", "private"].includes(x))
         throw Error("Unavailable container");
@@ -185,7 +245,9 @@ ipcMain.handle("run", async (e, op, x, y) => {
       };
       if (op === "detach") return detach();
       if (op === "policy") return change(y);
-      return showTabMenu(t, y, change, detach, enabled);
+      return showTabMenu(t, y, change, detach, enabled, (...args) => {
+        if (owned()) actions.run(win, ...args);
+      });
     }
     case "new":
       open(win, x, y);
@@ -209,15 +271,8 @@ ipcMain.handle("run", async (e, op, x, y) => {
       );
       break;
     case "close": {
-      const i = tabs.findIndex((t) => t.id === x);
-      if (i < 0 || tabs[i].owner !== win || tabs[i].protected) return;
-      const [t] = tabs.splice(i, 1);
-      if (t.v) {
-        win.contentView.removeChildView(t.v);
-        t.v.webContents.close();
-      }
-      if (active === t) group.select(win, group.recent(win));
-      saveTabs();
+      const tab = group.local(win).find((t) => t.id === x);
+      if (tab) actions.close(tab);
       break;
     }
     case "back":
@@ -231,9 +286,15 @@ ipcMain.handle("run", async (e, op, x, y) => {
       h.goToOffset(step);
       break;
     }
+    case "stop":
+      return wc?.stop();
+    case "hardReload":
+      return wc?.reloadIgnoringCache();
+    case "retry":
+      if (active?.failure) await wc?.loadURL(active.u).catch(() => {});
+      return;
     case "reload":
-      wc?.reload();
-      break;
+      return wc?.reload();
     default:
       return host.run(win, op, x, y);
   }
@@ -259,6 +320,8 @@ async function newWindow() {
       sandbox: true,
     },
   });
+  keys.watch(win.webContents, () => win);
+  pageMenu(win.webContents, () => win, keys);
   win.webContents.on("will-navigate", (e) => e.preventDefault());
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   if (process.platform === "darwin") {
@@ -300,9 +363,11 @@ else
   app
     .whenReady()
     .then(async () => {
+      sites = privacy(host, context);
+      if (enabled.downloads) downloads = activateDownloads(host, context);
       await activate(host, context);
-      if (process.platform === "darwin") installMenu(newWindow, enabled);
-      else Menu.setApplicationMenu(null);
+      if (process.platform !== "darwin") Menu.setApplicationMenu(null);
+      keys.install();
       app.on("second-instance", () => newWindow());
       const win = await newWindow();
       featuresForTabs.restore(create.bind(null, win));

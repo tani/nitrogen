@@ -33,6 +33,7 @@ export class ExtensionHost {
   ) => void;
   afterLayout?: () => void;
   afterStartup?: () => void;
+  historyVersion = 0;
   blocked = 0;
   shield = false;
   mode = "Basic";

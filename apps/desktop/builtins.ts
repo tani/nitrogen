@@ -5,11 +5,35 @@ import * as favicon from "@sumi/tabs/iconLoader";
 import { loadContent, type Content } from "./content.ts";
 import { activateLibrary } from "./library.ts";
 import { activateFind } from "./find.ts";
+import { activateHistory } from "./history.ts";
 import type { Context, ExtensionHost } from "./extensions.ts";
 
 export async function activate(host: ExtensionHost, ctx: Context) {
   const { enabled, send, sendTo, tabs } = ctx;
   if (enabled["find-in-page"]) activateFind(host, sendTo);
+  if (enabled.history) activateHistory(host, ctx);
+  if (enabled.zoom) {
+    const levels = [25, 33, 50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300, 400, 500];
+    function zoom(tab: Context["tabs"][number] | undefined, direction: number) {
+      const wc = tab?.v?.webContents;
+      if (!wc) return;
+      const current = Math.round(wc.getZoomFactor() * 100);
+      const next =
+        direction > 0
+          ? levels.find((n) => n > current)
+          : direction < 0
+            ? levels.findLast((n) => n < current)
+            : 100;
+      if (next) wc.setZoomFactor(next / 100);
+      send();
+    }
+    host.command("zoomIn", (win) => zoom(win.current, 1));
+    host.command("zoomOut", (win) => zoom(win.current, -1));
+    host.command("zoomReset", (win) => zoom(win.current, 0));
+    host.watch((tab, wc) =>
+      wc.on("zoom-changed", (_, direction) => zoom(tab, direction === "in" ? 1 : -1)),
+    );
+  }
   if (enabled["tab-sleep"]) {
     ipcMain.on("page-edited", (event) => {
       const tab = tabs.find((t) => t.v?.webContents === event.sender);

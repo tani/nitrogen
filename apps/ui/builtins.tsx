@@ -9,6 +9,8 @@ import { Library } from "@sumi/bookmarks/Library";
 import { Signer } from "@sumi/nostr/Signer";
 import { Landscape } from "./Landscape";
 import { FindBar, FindButton } from "./FindBar";
+import { Downloads, DownloadStatus } from "./Downloads";
+import { History } from "./History";
 import css from "./Shell.module.css";
 
 const { extensions } = window.host;
@@ -21,11 +23,13 @@ const views = {
     Panel: lazy(async () => ({ default: (await import("@sumi/scripts/Manager")).Manager })),
   },
   nostr: { icon: "hub", Panel: Signer },
+  history: { icon: "history", Panel: History },
+  downloads: { icon: "downloads", Panel: Downloads },
 } as const;
 
 const panels = (Object.keys(panelNames) as (keyof typeof panelNames)[])
   .filter((id) => extensions[id])
-  .map((id) => ({ name: panelNames[id], ...views[id] }));
+  .map((id) => ({ id, name: panelNames[id], ...views[id] }));
 
 const toolbar = (
   [
@@ -51,6 +55,7 @@ export const builtins = {
   FindBar: extensions["find-in-page"] ? FindBar : null,
   TabAction: extensions["tab-sleep"] ? Rest : null,
   Footer: extensions.adblock ? Shield : null,
+  DownloadStatus: extensions.downloads ? DownloadStatus : null,
   Home: extensions["new-tab"] ? NewTab : null,
   TabIcon: extensions.favicon ? Favicon : null,
   search: extensions.search

@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { findBarHeight } from "@sumi/shared/chrome";
 import { Icon } from "@sumi/shared/Icon";
 import { run, type State } from "@sumi/shared/model";
+import { matches, shortcut } from "./Settings";
 import css from "./FindBar.module.css";
 
 const label = "ページ内を検索";
@@ -10,7 +11,7 @@ export function FindButton({ state, onClick }: { state: State; onClick: () => vo
   return (
     <button
       aria-label={label}
-      title={`${label}（${window.host.mac ? "⌘F" : "Ctrl+F"}）`}
+      title={[label, shortcut(state, "find")].filter(Boolean).join(" · ")}
       aria-expanded={!!state.findFocus}
       onClick={onClick}
     >
@@ -19,7 +20,7 @@ export function FindButton({ state, onClick }: { state: State; onClick: () => vo
   );
 }
 
-export function FindBar({ id, focus }: { id: number; focus: number }) {
+export function FindBar({ id, state }: { id: number; state: State }) {
   const input = useRef<HTMLInputElement>(null);
   const [result, setResult] = useState<{ active: number; matches: number }>();
   useLayoutEffect(() => {
@@ -30,7 +31,7 @@ export function FindBar({ id, focus }: { id: number; focus: number }) {
   useLayoutEffect(() => {
     input.current!.focus();
     input.current!.select();
-  }, [focus]);
+  }, [state.findFocus]);
   const close = () => run("find", id, "close");
   const move = (previous: boolean) => run("find", id, previous ? "previous" : "next");
   return (
@@ -40,9 +41,11 @@ export function FindBar({ id, focus }: { id: number; focus: number }) {
       className={css.bar}
       style={{ height: findBarHeight }}
       onKeyDown={(e) => {
-        if (e.nativeEvent.isComposing) return;
-        if (e.key === "Escape") close();
-        else if (e.key === "Enter" && e.target === input.current) move(e.shiftKey);
+        if (matches(e, state, "findClose")) close();
+        else if (e.target === input.current && matches(e, state, "findEnter")) move(false);
+        else if (e.target === input.current && matches(e, state, "findBack")) move(true);
+        else return;
+        e.preventDefault();
       }}
     >
       <div className={css.field}>
@@ -65,7 +68,7 @@ export function FindBar({ id, focus }: { id: number; focus: number }) {
       <div className={css.steps}>
         <button
           aria-label="前を検索"
-          title="前を検索（Shift+Enter）"
+          title={["前を検索", shortcut(state, "findBack")].filter(Boolean).join(" · ")}
           disabled={!result?.matches}
           onClick={() => move(true)}
         >
@@ -73,14 +76,18 @@ export function FindBar({ id, focus }: { id: number; focus: number }) {
         </button>
         <button
           aria-label="次を検索"
-          title="次を検索（Enter）"
+          title={["次を検索", shortcut(state, "findEnter")].filter(Boolean).join(" · ")}
           disabled={!result?.matches}
           onClick={() => move(false)}
         >
           <Icon name="forward" size={17} />
         </button>
       </div>
-      <button className={css.done} title="検索を終了（Esc）" onClick={close}>
+      <button
+        className={css.done}
+        title={["検索を終了", shortcut(state, "findClose")].filter(Boolean).join(" · ")}
+        onClick={close}
+      >
         完了
       </button>
     </div>

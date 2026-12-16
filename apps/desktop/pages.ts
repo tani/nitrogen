@@ -5,6 +5,8 @@ import { container, type LiveTab, type ShellWindow } from "@sumi/tabs";
 import * as policy from "@sumi/tabs/policy.ts";
 import type { Extensions } from "@sumi/shared/extensions.ts";
 import type { ExtensionHost } from "./extensions.ts";
+import { pageMenu } from "./pageMenu.ts";
+import type { shortcuts } from "./shortcuts.ts";
 
 interface PageContext {
   tabs: LiveTab[];
@@ -18,8 +20,19 @@ interface PageContext {
   host: ExtensionHost;
   enabled: Extensions;
   saveTabs(): void;
+  keys: ReturnType<typeof shortcuts>;
+  setup(s: Electron.Session, c: LiveTab["c"]): void;
 }
-export default function pages({ tabs, group, send, host, enabled, saveTabs }: PageContext) {
+export default function pages({
+  tabs,
+  group,
+  send,
+  host,
+  enabled,
+  saveTabs,
+  keys,
+  setup,
+}: PageContext) {
   let serial = 0;
 
   function layout() {
@@ -73,7 +86,7 @@ export default function pages({ tabs, group, send, host, enabled, saveTabs }: Pa
     return false;
   }
 
-  function create(win: ShellWindow, u: string, c: LiveTab["c"], flags = {}) {
+  function create(win: ShellWindow, u: string, c: LiveTab["c"], flags = {}, background = false) {
     u = url(u);
     const t: LiveTab = {
       locked: false,
@@ -94,7 +107,7 @@ export default function pages({ tabs, group, send, host, enabled, saveTabs }: Pa
       },
     };
     tabs.push(t);
-    group.select(win, t);
+    if (!background) group.select(win, t);
     t.wake();
     layout();
     return t;
@@ -103,6 +116,7 @@ export default function pages({ tabs, group, send, host, enabled, saveTabs }: Pa
   function mount(t: LiveTab, u: string) {
     const { owner: win, c } = t;
     const s = container(session, c, (session) => {
+      setup(session, c);
       if (!host.filter && !enabled["tab-policies"]) return;
       // Electron supports one listener per session. Enforce navigation policy before optional filters.
       session.webRequest.onBeforeRequest({ urls: ["<all_urls>"] }, (details, reply) => {
@@ -128,11 +142,25 @@ export default function pages({ tabs, group, send, host, enabled, saveTabs }: Pa
     });
     const wc = v.webContents;
     t.v = v;
+    if (t.muted) wc.setAudioMuted(true);
+    wc.on("audio-state-changed", send);
+    keys.watch(wc, () => t.owner);
+    function background(link: string) {
+      const dest = new URL(link);
+      if (!tabs.includes(t) || dest.username || dest.password || !/^https?:$/.test(dest.protocol))
+        return;
+      create(t.owner, dest.href, c, {}, true);
+    }
+    if (enabled["page-menu"]) pageMenu(wc, () => t.owner, keys, t, background, enabled.downloads);
     host.mount(t, wc);
     win.contentView.addChildView(v);
     if (process.platform !== "darwin") wc.setIgnoreMenuShortcuts(true);
-    wc.setWindowOpenHandler(({ url: link, postBody }) => {
+    wc.setWindowOpenHandler(({ url: link, postBody, disposition }) => {
       if (!postBody && /^https?:\/\//i.test(link)) {
+        if (disposition === "background-tab") {
+          setImmediate(() => background(link));
+          return { action: "deny" };
+        }
         const reuse = policy.target(tabs, c, link);
         if (reuse)
           setImmediate(() => {
@@ -140,6 +168,25 @@ export default function pages({ tabs, group, send, host, enabled, saveTabs }: Pa
           });
       }
       return { action: "deny" };
+    });
+    wc.on("update-target-url", (_, link) => {
+      if (t.owner.current === t && !t.owner.isDestroyed())
+        t.owner.webContents.send("target", t.id, link);
+    });
+    wc.on("did-start-loading", () => {
+      t.loading = true;
+      send();
+    });
+    wc.on("did-stop-loading", () => {
+      t.loading = false;
+      send();
+    });
+    wc.on("did-fail-load", (_, code, reason, link, main) => {
+      if (!main || code === -3 || t.v !== v || !/^https?:/.test(link)) return;
+      t.failure = reason || `エラー ${code}`;
+      t.u = link;
+      t.find?.clear();
+      layout();
     });
     function beforeNavigation(e: Electron.Event & { isMainFrame: boolean; url: string }) {
       if (e.isMainFrame && !policy.allowed(t, e.url)) {
@@ -151,6 +198,10 @@ export default function pages({ tabs, group, send, host, enabled, saveTabs }: Pa
     wc.on("will-redirect", beforeNavigation);
     function navigated(link: string) {
       if (!/^https?:/.test(link)) return;
+      if (t.failure) {
+        t.failure = undefined;
+        layout();
+      }
       if (policy.host(t.u) !== policy.host(link)) t.recycle = false;
       t.u = link;
       t.notice = "";

@@ -5,7 +5,12 @@ export default function windowGroup(tabs: LiveTab[]) {
   const local = (win: ShellWindow) => tabs.filter((t) => t.owner === win);
   let order = 0;
   function select(win: ShellWindow, tab?: LiveTab) {
-    if (win.current !== tab) win.current?.find?.clear();
+    if (win.current !== tab) {
+      win.current?.find?.clear();
+      win.suggestions = undefined;
+      win.recording = undefined;
+      win.settingsTab = undefined;
+    }
     win.current = tab;
     if (tab) tab.lastActive = ++order;
   }
