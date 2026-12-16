@@ -5,12 +5,10 @@ export type PolicyTab = Pick<Tab, "u" | "c"> & Partial<Record<Flag, boolean>>;
 export type SavedTab = Omit<PolicyTab, "persistent"> & { sleepEnabled: boolean };
 
 export const host = (u: string) => new URL(u).hostname;
-export function allowed(t: PolicyTab, u: string) {
-  try {
-    return /^https?:\/\//i.test(u) && (!t.locked || host(t.u) === host(u));
-  } catch {
-    return false;
-  }
+export function destination(t: PolicyTab, u: string) {
+  const dest = URL.parse(u);
+  if (!dest || !/^https?:$/.test(dest.protocol) || dest.username || dest.password) return "deny";
+  return t.locked && host(t.u) !== dest.hostname ? "new" : "current";
 }
 export function target<T extends PolicyTab>(tabs: T[], c: string, u: string) {
   return tabs.find((t) => t.c === c && t.recycle && host(t.u) === host(u));

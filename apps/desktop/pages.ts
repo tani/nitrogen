@@ -41,16 +41,30 @@ export default function pages({
     send();
   }
 
-  function block(t: LiveTab, u: string) {
-    t.notice = "移動をブロック · " + (URL.canParse(u) ? new URL(u).hostname : "");
-    send();
+  // Finish cancelling the original Chromium navigation before starting another one.
+  function queueTab(source: LiveTab, link: string, background = false) {
+    const view = source.v;
+    setImmediate(() => {
+      if (!tabs.includes(source) || source.v !== view) return;
+      create(source.owner, link, source.c, {}, background || source.owner.current !== source);
+    });
+  }
+
+  function inPlace(source: LiveTab, link: string, cancel?: () => void) {
+    const dest = policy.destination(source, link);
+    if (dest === "current") return true;
+    cancel?.();
+    if (dest === "new") {
+      // Transfer only the URL, never a request body or the source tab's policies.
+      if (cancel) queueTab(source, link);
+      else create(source.owner, link, source.c);
+    }
+    return false;
   }
 
   function visit(t: LiveTab, u: string) {
-    if (!policy.allowed(t, u)) return block(t, u);
     group.select(t.owner, t);
     group.focus(t.owner);
-    t.notice = "";
     if (!t.v) mount(t, u);
     else if (t.u !== u) t.v.webContents.loadURL(u).catch(() => {});
     layout();
@@ -59,6 +73,8 @@ export default function pages({
   function open(win: ShellWindow, u: string, c: LiveTab["c"] = "personal") {
     u = url(u);
     if (!enabled.containers && c !== "personal") throw Error("Unavailable container");
+    if (win.current?.c === c && policy.destination(win.current, u) === "new")
+      return create(win, u, c);
     const reuse = policy.target(tabs, c, u);
     if (reuse) {
       visit(reuse, u);
@@ -70,10 +86,7 @@ export default function pages({
   function permit(d: Electron.OnBeforeRequestListenerDetails) {
     const source = tabs.find((t) => t.v?.webContents.id === d.webContentsId);
     if (!source?.v) return true;
-    if (!policy.allowed(source, d.url)) {
-      block(source, d.url);
-      return false;
-    }
+    if (!inPlace(source, d.url, () => source.v!.webContents.stop())) return false;
     if (d.method !== "GET" || policy.host(source.u) === policy.host(d.url)) return true;
     const reuse = policy.target(tabs, source.c, d.url);
     if (!reuse) return true;
@@ -147,21 +160,17 @@ export default function pages({
     wc.on("audio-state-changed", send);
     keys.watch(wc, () => t.owner);
     function background(link: string) {
-      const dest = new URL(link);
-      if (!tabs.includes(t) || dest.username || dest.password || !/^https?:$/.test(dest.protocol))
-        return;
-      create(t.owner, dest.href, c, {}, true);
+      if (policy.destination(t, link) !== "deny") queueTab(t, link, true);
     }
     if (enabled["page-menu"]) pageMenu(wc, () => t.owner, keys, t, background, enabled);
     host.mount(t, wc);
     win.contentView.addChildView(v);
     if (process.platform !== "darwin") wc.setIgnoreMenuShortcuts(true);
     wc.setWindowOpenHandler(({ url: link, postBody, disposition }) => {
-      if (!postBody && /^https?:\/\//i.test(link)) {
-        if (disposition === "background-tab") {
-          setImmediate(() => background(link));
-          return { action: "deny" };
-        }
+      const dest = policy.destination(t, link);
+      if (dest === "new" || (dest === "current" && !postBody && disposition === "background-tab")) {
+        queueTab(t, link, disposition === "background-tab");
+      } else if (dest === "current" && !postBody) {
         const reuse = policy.target(tabs, c, link);
         if (reuse)
           setImmediate(() => {
@@ -190,10 +199,7 @@ export default function pages({
       layout();
     });
     function beforeNavigation(e: Electron.Event & { isMainFrame: boolean; url: string }) {
-      if (e.isMainFrame && !policy.allowed(t, e.url)) {
-        e.preventDefault();
-        block(t, e.url);
-      }
+      if (e.isMainFrame) inPlace(t, e.url, () => e.preventDefault());
     }
     wc.on("will-navigate", beforeNavigation);
     wc.on("will-redirect", beforeNavigation);
@@ -205,7 +211,6 @@ export default function pages({
       }
       if (policy.host(t.u) !== policy.host(link)) t.recycle = false;
       t.u = link;
-      t.notice = "";
       if (t.persistent) saveTabs();
       else send();
     }
@@ -232,5 +237,5 @@ export default function pages({
     } else wc.loadURL(u).catch(() => {});
   }
 
-  return { open, create, visit, block, layout };
+  return { open, create, visit, inPlace, layout };
 }

@@ -29,7 +29,6 @@ export function tabFeatures({ enabled, tabs, db, send, save }: Context) {
     policy.toggle(tabs, tab, key);
     if (tab.persistent || tab.protected || !tab.sleepEnabled) tab.wake();
     if (enabled["tab-sleep"]) updateIdle(tab);
-    tab.notice = "";
     saveTabs();
   }
   return { saveTabs, restore, change };

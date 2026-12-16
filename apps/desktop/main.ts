@@ -51,7 +51,7 @@ let sites: ReturnType<typeof privacy>;
 let downloads: ReturnType<typeof activateDownloads> | undefined;
 const featuresForTabs = tabFeatures(context);
 const { saveTabs } = featuresForTabs;
-const { open, create, visit, block, layout } = createPages({
+const { open, create, visit, inPlace, layout } = createPages({
   tabs,
   group,
   send,
@@ -124,7 +124,6 @@ function sendTo(win: ShellWindow) {
           protected: guard,
           persistent,
           recycle,
-          notice,
         }) => ({
           sleeping: !v,
           audible: v?.webContents.isCurrentlyAudible(),
@@ -139,7 +138,6 @@ function sendTo(win: ShellWindow) {
           protected: guard,
           persistent,
           recycle,
-          notice,
           id,
           title,
           u,
@@ -257,10 +255,7 @@ ipcMain.handle("run", async (e, op, x, y) => {
     case "go":
       if (active && active.c === y) {
         const u = url(x);
-        if (!policy.allowed(active, u)) {
-          block(active, u);
-          return;
-        }
+        if (!inPlace(active, u)) return;
         const reuse = policy.target(tabs, y, u);
         if (reuse) visit(reuse, u);
         else wc?.loadURL(u).catch(() => {});
@@ -284,7 +279,7 @@ ipcMain.handle("run", async (e, op, x, y) => {
         step = op === "back" ? -1 : 1;
       if (!h.canGoToOffset(step)) return;
       const dest = h.getEntryAtIndex(h.getActiveIndex() + step)?.url;
-      if (!dest || !policy.allowed(active, dest)) return block(active, dest ?? "");
+      if (!dest || !inPlace(active, dest)) return;
       h.goToOffset(step);
       break;
     }

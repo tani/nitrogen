@@ -162,7 +162,7 @@ function App() {
   }, [tab?.id]);
   useEffect(() => {
     if (!editing.current) address.current!.value = tab?.u || "";
-  }, [tab?.u, tab?.notice]);
+  }, [tab?.u]);
   useEffect(() => {
     if (home) address.current?.focus();
   }, [home]);
@@ -279,7 +279,7 @@ function App() {
             }
             warn("");
             address.current!.blur();
-            // Blocked requests and reuse in another window leave this tab unchanged.
+            // The destination may open in a different tab or window.
             address.current!.value = tab?.u ?? "";
             run("go", u, box);
           }}

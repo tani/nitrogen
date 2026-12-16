@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import type { Flag } from "@sumi/shared/model.ts";
 import { container, stack } from "./index.ts";
-import { allowed, target, toggle, snapshot, restore, type PolicyTab } from "./policy.ts";
+import { destination, target, toggle, snapshot, restore, type PolicyTab } from "./policy.ts";
 import { sweep, delay } from "./rest.ts";
 
 assert.equal(stack("https://www.example.co.jp/x"), "example.co.jp");
@@ -23,9 +23,17 @@ const second = { ...personal },
 const list = [personal, second, work, temp];
 for (const t of list) toggle(list, t, "app");
 assert(!temp.persistent);
-assert(!allowed(work, "https://drive.google.com/"));
-assert(!allowed(work, "https://mail.google.com.example.org/"));
-assert(allowed(work, "https://mail.google.com/mail/u/1/"));
+assert.equal(destination(work, "https://drive.google.com/"), "new");
+assert.equal(destination(work, "https://mail.google.com.example.org/"), "new");
+assert.equal(destination(work, "https://mail.google.com/mail/u/1/"), "current");
+assert.equal(destination(temp, "https://drive.google.com/"), "current");
+for (const u of [
+  "file:///tmp/private",
+  "javascript:alert(1)",
+  "https://user:pass@example.org/",
+  "bad",
+])
+  assert.equal(destination(work, u), "deny");
 toggle(list, personal, "recycle");
 assert.equal(target(list, "personal", work.u), personal);
 assert.equal(target(list, "work", work.u), undefined);

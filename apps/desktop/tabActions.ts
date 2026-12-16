@@ -15,7 +15,8 @@ function copy(tab: LiveTab): TabCopy {
   if (h && h.length()) {
     const entries = h.getAllEntries();
     const index = h.getActiveIndex();
-    if (entries[index] && policy.allowed(tab, entries[index].url)) history = { entries, index };
+    if (entries[index] && policy.destination(tab, entries[index].url) === "current")
+      history = { entries, index };
   }
   return { history, locked: tab.locked, sleepEnabled: tab.sleepEnabled, muted: tab.muted };
 }

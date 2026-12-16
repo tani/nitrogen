@@ -117,11 +117,6 @@ export function Stacks({ tabs, active }: Pick<State, "tabs" | "active">) {
             <Icon name={protectedTab ? "lock" : "close"} size={16} />
           </button>
         </div>
-        {t.notice && (
-          <div className={css.notice} title={t.notice}>
-            {t.notice}
-          </div>
-        )}
       </div>
     );
   }

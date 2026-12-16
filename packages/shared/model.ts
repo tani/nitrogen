@@ -15,7 +15,6 @@ export interface Tab extends Record<Flag, boolean> {
   video?: "ready" | "pip";
   loading?: boolean;
   failure?: string;
-  notice?: string;
   iconVersion?: number;
   id: number;
   title: string;

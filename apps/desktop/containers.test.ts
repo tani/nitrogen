@@ -248,7 +248,7 @@ describe("Electron", () => {
     await page.getByRole("button", { name: "/core", exact: true }).waitFor();
   });
 
-  test("一部無効時も非表示の仕事タブを保持し、広告ブロックなしで移動禁止を守る", async () => {
+  test("一部無効時も非表示の仕事タブを保持し、広告ブロックなしでも常駐タブから別ホストを新規タブで開く", async () => {
     const file = join(profile, "library.json");
     const work = { c: "work", u: site + "/saved", protected: true };
     await writeFile(file, JSON.stringify({ books: [], scripts: [], feeds: [], savedTabs: [work] }));
@@ -266,8 +266,11 @@ describe("Electron", () => {
     await page.getByRole("button", { name: "/safe", exact: true }).waitFor();
     const id = await win.evaluate((w) => w.current!.id);
     await run("policy", id, "app");
-    await run("go", other + "/blocked", "personal");
-    await page.getByText("移動をブロック · localhost").waitFor();
+    await run("go", other + "/outside", "personal");
+    await page.getByRole("button", { name: "/outside", exact: true }).waitFor();
+    expect(await guest("location.href")).toBe(other + "/outside");
+    expect(await win.evaluate((w) => w.current!.id)).not.toBe(id);
+    await run("show", id);
     expect(await guest("location.href")).toBe(site + "/safe");
     expect(JSON.parse(await readFile(file, "utf8")).savedTabs).toContainEqual(work);
     await expect(run("policy", id, "sleepEnabled")).rejects.toThrow("Unavailable policy");
@@ -829,14 +832,59 @@ describe("Electron", () => {
       await account("personal");
     });
 
-    test("同じ別ホストへの移動を連続ブロックしてもアドレスバーを元に戻す", async () => {
-      const id = await open("/locked", "work");
-      await run("policy", id, "locked");
-      for (const path of ["/first", "/second"]) {
-        await enter(other + path);
-        await page.getByText("移動をブロック · localhost").waitFor();
-        await current(site + "/locked", "work");
+    test("別ホストは再利用より新規タブを優先し、元のページと移動先のアカウントを保つ", async () => {
+      const existing = await login("work");
+      await run("policy", existing, "recycle");
+      const source = await open("/source", "work", other);
+      await run("policy", source, "locked");
+      await guest("window.draft = '未送信'");
+      for (const [link, path] of [
+        ["address", "/first?q=1#section"],
+        ["link", "/link"],
+        ["popup", "/popup"],
+        ["redirect", "/redirected"],
+        ["post", "/post"],
+      ]) {
+        if (link === "address") await enter(site + path);
+        else await clickGuest(link);
+        const next = await current(site + path, "work");
+        expect([source, existing]).not.toContain(next);
+        expect(await page.locator("details button[aria-current]").count()).toBe(3);
+        expect(await win.evaluate((w) => w.current!.locked)).toBe(false);
+        expect(await guest("document.body.dataset.method")).toBe("GET");
+        await account("work");
+        await run("close", next);
+        expect(await current(other + "/source", "work")).toBe(source);
+        expect(await guest("window.draft")).toBe("未送信");
       }
+      await run("show", existing);
+      expect(await current(site + "/inbox", "work")).toBe(existing);
+    });
+
+    test("一時タブでも同一ホストの移動はそのまま、別ホストへの戻る・進むでは元の履歴位置を維持する", async () => {
+      const id = await open("/one", "private", other);
+      await enter(site + "/middle");
+      await current(site + "/middle", "private");
+      await enter(other + "/two");
+      await current(other + "/two", "private");
+      await run("back");
+      await current(site + "/middle", "private");
+      await run("policy", id, "locked");
+      for (const [op, path] of [
+        ["back", "/one"],
+        ["forward", "/two"],
+      ] as const) {
+        await run(op);
+        const next = await current(other + path, "private");
+        expect(next).not.toBe(id);
+        await run("close", next);
+        expect(await current(site + "/middle", "private")).toBe(id);
+      }
+      await clickGuest("link");
+      expect(await current(site + "/link", "private")).toBe(id);
+      await run("policy", id, "locked");
+      await enter(other + "/unlocked");
+      expect(await current(other + "/unlocked", "private")).toBe(id);
     });
 
     test("別窓で再利用しても両ウィンドウで実際のURLとコンテナを表示し、統合してもログインを維持する", async () => {

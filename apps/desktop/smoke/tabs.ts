@@ -80,11 +80,20 @@ export async function navigation(
   await js(`host.run('policy',${mail.id},'recycle')`);
   await js(`host.run('close',${mail.id})`);
   assert(tabs.includes(mail));
-  await js("host.run('go','https://drive.google.com/','work')");
-  await wc.executeJavaScript("location.href='https://drive.google.com/';true");
-  await pause();
-  assert.equal(new URL(wc.getURL()).hostname, "mail.google.com");
-  assert(mail.notice);
+  for (const navigate of [
+    () => js("host.run('go','https://drive.google.com/','work')"),
+    () => wc.executeJavaScript("location.href='https://drive.google.com/';true"),
+  ]) {
+    await navigate();
+    await pause();
+    const drive = mail.owner.current;
+    assert(drive && drive !== mail && !drive.locked && !drive.persistent);
+    assert.equal(drive.c, "work");
+    assert.equal(drive.v?.webContents.getURL(), "https://drive.google.com/");
+    assert.equal(new URL(wc.getURL()).hostname, "mail.google.com");
+    await js(`host.run('close',${drive.id})`);
+    assert.equal(mail.owner.current, mail);
+  }
   await js("host.run('new','https://mail.google.com/mail/u/0/#sent','work')");
   await pause();
   assert.equal(tabs.length, 2);

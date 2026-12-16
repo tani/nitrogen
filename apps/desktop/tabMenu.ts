@@ -5,7 +5,7 @@ import type { Flag } from "@sumi/shared/model";
 import type { TabCommand } from "@sumi/shared/tabActions";
 
 const options = [
-  ["locked", "別ドメインへの移動禁止"],
+  ["locked", "別ドメインは常に新しいタブで開く"],
   ["protected", "閉じる操作を禁止"],
   ["persistent", "起動時に復元"],
   ["recycle", "同じホストで再利用"],

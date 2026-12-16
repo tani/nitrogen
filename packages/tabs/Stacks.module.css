@@ -105,9 +105,3 @@
 .tab[data-active="true"] :focus-visible {
   outline-color: white;
 }
-.notice {
-  font-size: 11px;
-  color: var(--danger);
-  overflow-wrap: anywhere;
-  padding: 2px 9px 6px;
-}
