@@ -1,17 +1,5 @@
-.search {
-  display: flex;
-  position: relative;
-  align-items: center;
-  margin-bottom: 14px;
-}
-.search svg {
-  position: absolute;
-  left: 10px;
-  color: var(--secondary);
-}
-.search input {
-  padding-left: 33px;
-  border-radius: 18px;
+.links {
+  margin-top: 14px;
 }
 .links:not(:empty) + .noMatch {
   display: none;

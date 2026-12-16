@@ -2,7 +2,7 @@ import { lazy, useEffect, useState, type Dispatch, type SetStateAction } from "r
 import { containerNames, hasPreview, panelNames } from "@sumi/shared/chrome";
 import { Icon, containers } from "@sumi/shared/Icon";
 import { commands } from "@sumi/shared/commands";
-import { shortcut } from "./Settings";
+import { CommandButton } from "@sumi/shared/ui/CommandButton";
 import { Switch } from "@sumi/shared/Switch";
 import { run, type MenuAction, type State, type Tab } from "@sumi/shared/model";
 import { Favicon } from "@sumi/tabs/Favicon";
@@ -58,9 +58,7 @@ const toolbar = (
       id: "rss",
       action: "subscribeFeed",
       invoke: subscribeFeed,
-      Button: (props: ToolProps) => (
-        <FeedButton {...props} shortcut={shortcut(props.state, "subscribeFeed")} />
-      ),
+      Button: FeedButton,
     },
     { id: "share", action: "share", invoke: share, Button: Share },
     { id: "bookmarks", action: "book", invoke: () => run("book"), Button: Bookmark },
@@ -138,16 +136,14 @@ function share(tab: Tab) {
 
 function Share({ state, tab, onClick }: ToolProps) {
   return (
-    <button
+    <CommandButton
+      action="share"
+      state={state}
       id="share"
-      aria-label="ページを共有"
       aria-haspopup="menu"
-      title={["ページを共有", shortcut(state, "share")].filter(Boolean).join(" · ")}
       disabled={!!tab.failure}
       onClick={onClick}
-    >
-      <Icon name="share" />
-    </button>
+    />
   );
 }
 
@@ -156,20 +152,21 @@ function PictureInPicture({ state, tab, onClick }: ToolProps) {
   const active = tab.video === "pip";
   const label = active ? "ピクチャ・イン・ピクチャを終了" : commands.pip.label;
   return (
-    <button
-      aria-label={commands.pip.label}
+    <CommandButton
+      action="pip"
+      state={state}
       aria-pressed={active}
-      title={[label, shortcut(state, "pip")].filter(Boolean).join(" · ")}
+      title={label}
       onClick={onClick}
-    >
-      <Icon name="pip" />
-    </button>
+    />
   );
 }
 
-function Translate({ tab, onClick }: ToolProps) {
+function Translate({ state, tab, onClick }: ToolProps) {
   return (
-    <button
+    <CommandButton
+      action="translate"
+      state={state}
       className={css.translate}
       title={
         tab.translation === "原文"
@@ -178,28 +175,26 @@ function Translate({ tab, onClick }: ToolProps) {
             ? "翻訳を中止して原文に戻す"
             : "日本語に翻訳 · Built with PLaMo"
       }
-      aria-label="ページ翻訳"
       aria-pressed={!!tab.translation}
       onClick={onClick}
     >
-      <Icon name="translate" />
       {tab.translation && <span>{tab.translation}</span>}
-    </button>
+    </CommandButton>
   );
 }
 
 function Bookmark({ state, tab, onClick }: ToolProps) {
   const bookmarked = state.books.includes(tab.u);
   return (
-    <button
+    <CommandButton
+      action="book"
+      state={state}
       className={css.bookmark}
       aria-label="ブックマーク切替"
       title={bookmarked ? "ブックマークを削除" : "ブックマークに追加"}
       aria-pressed={bookmarked}
       onClick={onClick}
-    >
-      <Icon name="bookmark" />
-    </button>
+    />
   );
 }
 

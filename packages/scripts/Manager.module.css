@@ -4,7 +4,6 @@ form.editor {
   grid-template-columns: minmax(0, 1fr);
 }
 .fields,
-.actions,
 .language {
   display: flex;
   align-items: center;
@@ -21,9 +20,6 @@ form.editor {
 .fields input {
   margin-top: 6px;
   font-weight: 400;
-}
-.actions span {
-  flex: 1;
 }
 .frame {
   color: light-dark(#24292e, #e1e4e8);

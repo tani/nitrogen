@@ -2,21 +2,20 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { findBarHeight } from "@sumi/shared/chrome";
 import { Icon } from "@sumi/shared/Icon";
 import { run, type State } from "@sumi/shared/model";
-import { matches, shortcut } from "./Settings";
+import { CommandButton } from "@sumi/shared/ui/CommandButton";
+import { matches } from "./Settings";
 import css from "./FindBar.module.css";
 
 const label = "ページ内を検索";
 
 export function FindButton({ state, onClick }: { state: State; onClick: () => void }) {
   return (
-    <button
-      aria-label={label}
-      title={[label, shortcut(state, "find")].filter(Boolean).join(" · ")}
+    <CommandButton
+      action="find"
+      state={state}
       aria-expanded={!!state.findFocus}
       onClick={onClick}
-    >
-      <Icon name="search" />
-    </button>
+    />
   );
 }
 
@@ -66,30 +65,33 @@ export function FindBar({ id, state }: { id: number; state: State }) {
         </output>
       </div>
       <div className={css.steps}>
-        <button
+        <CommandButton
+          action="findBack"
+          state={state}
+          size={17}
           aria-label="前を検索"
-          title={["前を検索", shortcut(state, "findBack")].filter(Boolean).join(" · ")}
           disabled={!result?.matches}
           onClick={() => move(true)}
-        >
-          <Icon name="back" size={17} />
-        </button>
-        <button
+        />
+        <CommandButton
+          action="findEnter"
+          state={state}
+          size={17}
           aria-label="次を検索"
-          title={["次を検索", shortcut(state, "findEnter")].filter(Boolean).join(" · ")}
           disabled={!result?.matches}
           onClick={() => move(false)}
-        >
-          <Icon name="forward" size={17} />
-        </button>
+        />
       </div>
-      <button
+      <CommandButton
+        action="findClose"
+        state={state}
         className={css.done}
-        title={["検索を終了", shortcut(state, "findClose")].filter(Boolean).join(" · ")}
+        aria-label="完了"
+        title="検索を終了"
         onClick={close}
       >
         完了
-      </button>
+      </CommandButton>
     </div>
   );
 }

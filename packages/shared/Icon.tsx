@@ -82,7 +82,8 @@ const icons = {
   work: BriefcaseBusiness,
 };
 
-export function Icon({ name, size = 18 }: { name: keyof typeof icons; size?: number }) {
+export type IconName = keyof typeof icons;
+export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   const Symbol = icons[name];
   return <Symbol aria-hidden="true" size={size} strokeWidth={1.85} />;
 }

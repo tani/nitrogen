@@ -1,0 +1,39 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+}
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+.item {
+  flex: 1;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 10px;
+}
+.item[aria-current="true"] {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.item svg {
+  color: var(--link);
+}
+.item span,
+.item small {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.item small {
+  display: block;
+  color: var(--secondary);
+  font-size: 12px;
+  font-weight: 400;
+}
+.remove {
+  color: var(--muted);
+}
+.remove:hover {
+  color: var(--danger);
+}

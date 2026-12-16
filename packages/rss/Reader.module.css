@@ -23,9 +23,6 @@
   width: 100%;
   opacity: 0;
 }
-.feed[aria-current="true"] {
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-}
 .items {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

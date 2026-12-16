@@ -11,6 +11,9 @@ import {
 import { containerNames } from "@sumi/shared/chrome";
 import { historyPageSize, suggestionLimit, type Visit } from "@sumi/shared/history";
 import { Icon } from "@sumi/shared/Icon";
+import { EmptyState } from "@sumi/shared/ui/EmptyState";
+import { ListRow } from "@sumi/shared/ui/ListRow";
+import { SearchField } from "@sumi/shared/ui/SearchField";
 import { run, type Panel, type State, type Tab } from "@sumi/shared/model";
 import { matches as shortcutMatches } from "./Settings";
 import css from "./History.module.css";
@@ -91,43 +94,39 @@ function VisitList({ state, launch, box }: Panel & { box: Visit["c"] }) {
           </button>
         )}
       </div>
-      <input
-        type="search"
-        aria-label="履歴を検索"
+      <SearchField
+        label="履歴を検索"
         placeholder="タイトルまたは URL で履歴を検索"
         value={query}
-        onChange={(e) => {
-          setQuery(e.target.value);
+        onChange={(value) => {
+          setQuery(value);
           setPage(0);
           setConfirm(false);
         }}
       />
-      {visits?.length === 0 && (
-        <p role="status">{query ? "一致する履歴はありません。" : "閲覧履歴はありません。"}</p>
-      )}
+      {visits?.length === 0 &&
+        (query ? (
+          <p role="status">一致する履歴はありません。</p>
+        ) : (
+          <EmptyState icon="history" title="閲覧履歴はありません。" />
+        ))}
       {visits?.map(
         ({ id, u, title, at }, index) =>
           index < historyPageSize && (
-            <div key={id} className="row">
-              <button onClick={() => launch(u)} title={u}>
-                <Icon name="history" />
-                <span>
-                  {title}
-                  <small>{u}</small>
-                </span>
-              </button>
+            <ListRow
+              key={id}
+              icon="history"
+              label={title}
+              subtitle={u}
+              onClick={() => launch(u)}
+              deleteTitle="履歴から削除"
+              onDelete={() => {
+                run("forget", box, id);
+                if (page && visits.length === 1) setPage(page - 1);
+              }}
+            >
               <time className={css.date}>{date.format(at)}</time>
-              <button
-                aria-label="削除"
-                title="履歴から削除"
-                onClick={() => {
-                  run("forget", box, id);
-                  if (page && visits.length === 1) setPage(page - 1);
-                }}
-              >
-                <Icon name="delete" size={16} />
-              </button>
-            </div>
+            </ListRow>
           ),
       )}
       {(page > 0 || more) && (

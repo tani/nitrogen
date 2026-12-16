@@ -1,42 +1,8 @@
-.line {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  flex-wrap: wrap;
-  min-height: 40px;
-  padding: 6px 0;
-  overflow-wrap: anywhere;
-}
-.line + .line,
-.certificate {
-  border-top: 1px solid var(--line);
-}
-.line > div {
-  flex: 1 1 180px;
-  min-width: 0;
-}
-.line select {
-  border-radius: 7px;
-  padding: 4px 8px;
-  background: var(--field);
-}
-.line input:not([role="switch"]) {
-  flex: none;
-  margin: 0;
-  width: 16px;
-  height: 16px;
-  box-shadow: none;
-  padding: 0;
-}
-.line input:focus-visible {
-  outline: 3px solid var(--accent);
-}
-.line button,
+.site button,
 .warning {
   color: var(--danger);
 }
-.line small,
+.site small,
 .connection small {
   display: block;
   margin-top: 3px;
@@ -53,6 +19,7 @@
   margin-bottom: 12px;
 }
 .certificate {
+  border-top: 1px solid var(--line);
   margin-top: 12px;
   padding-top: 8px;
 }

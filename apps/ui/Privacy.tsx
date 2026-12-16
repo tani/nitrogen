@@ -9,6 +9,9 @@ import {
   type SitePermission,
 } from "@sumi/shared/privacy";
 import { Switch } from "@sumi/shared/Switch";
+import { FormActions } from "@sumi/shared/ui/FormActions";
+import { SettingsRow } from "@sumi/shared/ui/SettingsRow";
+import { SettingsSection } from "@sumi/shared/ui/SettingsSection";
 import css from "./Privacy.module.css";
 
 const containers = (Object.keys(containerNames) as Tab["c"][]).filter(
@@ -21,7 +24,7 @@ function SavedSites({ state }: { state: State }) {
   const [error, setError] = useState("");
   const rows = containers.flatMap((c) =>
     Object.entries(state.permissions?.[c] ?? {}).map(([origin, allowed]) => (
-      <div key={`${c}:${origin}`} className={css.line}>
+      <SettingsRow key={`${c}:${origin}`} className={css.site}>
         <div>
           <bdi>{origin}</bdi>
           <small>
@@ -38,20 +41,21 @@ function SavedSites({ state }: { state: State }) {
         >
           許可を取り消す
         </button>
-      </div>
+      </SettingsRow>
     )),
   );
   return (
-    <section>
-      <h3>サイトの権限</h3>
-      <div className="group">{rows.length ? rows : "許可したサイトはありません。"}</div>
+    <>
+      <SettingsSection title="サイトの権限">
+        {rows.length ? rows : "許可したサイトはありません。"}
+      </SettingsSection>
       <p>
         既定ではすべて拒否します。許可するには、対象のページを開き「サイト情報」を選びます。
         許可を取り消した後は、使用中のページを再読み込みしてください。
         {window.host.extensions.containers && "一時コンテナの許可はアプリの終了時に消えます。"}
       </p>
       {error && <div role="alert">{error}</div>}
-    </section>
+    </>
   );
 }
 
@@ -77,10 +81,9 @@ function ClearData({ initial }: { initial: Tab["c"] }) {
     }
   }
   return (
-    <section>
-      <h3>閲覧データの削除</h3>
-      <div className="group">
-        <label className={css.line}>
+    <>
+      <SettingsSection title="閲覧データの削除">
+        <SettingsRow as="label">
           コンテナ
           <select
             aria-label="削除するコンテナ"
@@ -97,9 +100,9 @@ function ClearData({ initial }: { initial: Tab["c"] }) {
               </option>
             ))}
           </select>
-        </label>
+        </SettingsRow>
         {kinds.map((kind) => (
-          <label className={css.line} key={kind}>
+          <SettingsRow as="label" key={kind}>
             {dataNames[kind]}
             <input
               type="checkbox"
@@ -112,19 +115,22 @@ function ClearData({ initial }: { initial: Tab["c"] }) {
                 );
               }}
             />
-          </label>
+          </SettingsRow>
         ))}
-        <div className={css.line}>
-          <div role="status">{status}</div>
-          <button className="secondary" disabled={busy || !selection.length} onClick={clear}>
+        <FormActions status={status}>
+          <button
+            className={`secondary ${css.warning}`}
+            disabled={busy || !selection.length}
+            onClick={clear}
+          >
             選択したデータを削除…
           </button>
-        </div>
-      </div>
+        </FormActions>
+      </SettingsSection>
       <p>
         このコンテナのすべてのサイトが対象です。ログアウトしたり、オフラインのデータが失われたりすることがあります。閲覧履歴とサイトの権限は削除されません。
       </p>
-    </section>
+    </>
   );
 }
 
@@ -173,64 +179,56 @@ export function SiteInfo({ state }: { state: State }) {
   const { id, origin, c, canGrant, certificate } = state.site;
   return (
     <>
-      <section>
-        <h3>接続</h3>
-        <div className={`group ${css.connection}`}>
-          <strong>{origin}</strong>
-          <small>{containerNames[c]}コンテナ</small>
-          {origin.startsWith("https:") ? (
-            <>
-              URL の方式：HTTPS
-              {certificate ? (
-                <Certificate info={certificate} />
-              ) : (
-                <small>このホストの TLS 証明書情報は取得できていません。</small>
-              )}
-            </>
-          ) : (
-            <div className={css.warning}>HTTP · 通信は暗号化されません。</div>
-          )}
-        </div>
-      </section>
-      <section>
-        <h3>サイトの権限</h3>
-        {canGrant ? (
+      <SettingsSection title="接続" className={css.connection}>
+        <strong>{origin}</strong>
+        <small>{containerNames[c]}コンテナ</small>
+        {origin.startsWith("https:") ? (
           <>
-            <div className="group">
-              {permissions.map((permission) => {
-                const checked = state.permissions?.[c]?.[origin]?.includes(permission) ?? false;
-                return (
-                  <label key={permission} className={css.line}>
-                    {permissionNames[permission]}
-                    <Switch
-                      label={permissionNames[permission]}
-                      checked={checked}
-                      onChange={() => {
-                        setError("");
-                        run(
-                          "sitePermission",
-                          { id, c, origin },
-                          { permission, allow: !checked },
-                        ).catch(() =>
-                          setError("権限を変更できませんでした。サイトを確認してください。"),
-                        );
-                      }}
-                    />
-                  </label>
-                );
-              })}
-            </div>
-            <p>
-              オンにした項目だけを、このコンテナの同じサイトで許可します。
-              {c === "private" && "一時コンテナの許可はアプリの終了時に消えます。"}
-              変更を反映するには、開いているページを再読み込みしてください。
-            </p>
+            URL の方式：HTTPS
+            {certificate ? (
+              <Certificate info={certificate} />
+            ) : (
+              <small>このホストの TLS 証明書情報は取得できていません。</small>
+            )}
           </>
         ) : (
-          <p>HTTPS またはローカルのページを開いているときに権限を変更できます。</p>
+          <div className={css.warning}>HTTP · 通信は暗号化されません。</div>
         )}
-        {error && <div role="alert">{error}</div>}
-      </section>
+      </SettingsSection>
+      <SettingsSection title="サイトの権限">
+        {canGrant
+          ? permissions.map((permission) => {
+              const checked = state.permissions?.[c]?.[origin]?.includes(permission) ?? false;
+              return (
+                <SettingsRow key={permission} as="label">
+                  {permissionNames[permission]}
+                  <Switch
+                    label={permissionNames[permission]}
+                    checked={checked}
+                    onChange={() => {
+                      setError("");
+                      run(
+                        "sitePermission",
+                        { id, c, origin },
+                        { permission, allow: !checked },
+                      ).catch(() =>
+                        setError("権限を変更できませんでした。サイトを確認してください。"),
+                      );
+                    }}
+                  />
+                </SettingsRow>
+              );
+            })
+          : "HTTPS またはローカルのページを開いているときに権限を変更できます。"}
+      </SettingsSection>
+      {canGrant && (
+        <p>
+          オンにした項目だけを、このコンテナの同じサイトで許可します。
+          {c === "private" && "一時コンテナの許可はアプリの終了時に消えます。"}
+          変更を反映するには、開いているページを再読み込みしてください。
+        </p>
+      )}
+      {error && <div role="alert">{error}</div>}
     </>
   );
 }

@@ -1,6 +1,5 @@
 .tabs,
-.search,
-.row {
+.search {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -21,12 +20,6 @@
 .row button[aria-pressed="true"] {
   background: var(--accent);
   color: white;
-}
-.row {
-  padding: 7px 0;
-}
-.row + .row {
-  border-top: 1px solid var(--line);
 }
 .row span {
   flex: 1;

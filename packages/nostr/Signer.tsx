@@ -1,6 +1,9 @@
 import { useRef, useState } from "react";
 import { Icon } from "@sumi/shared/Icon";
 import { run, type Panel } from "@sumi/shared/model";
+import { FormActions } from "@sumi/shared/ui/FormActions";
+import { SettingsRow } from "@sumi/shared/ui/SettingsRow";
+import { SettingsSection } from "@sumi/shared/ui/SettingsSection";
 import css from "./Signer.module.css";
 export function Signer({ state }: Panel) {
   const input = useRef<HTMLInputElement>(null),
@@ -8,8 +11,7 @@ export function Signer({ state }: Panel) {
   const { bookmarks, userscripts } = window.host.extensions;
   return (
     <>
-      <h3>署名鍵</h3>
-      <div className="group">
+      <SettingsSection title="署名鍵">
         <form
           onSubmit={async (e) => {
             e.preventDefault();
@@ -40,7 +42,7 @@ export function Signer({ state }: Panel) {
         <div className={css.pub}>
           公開鍵<span>{state.pub || "未接続"}</span>
         </div>
-      </div>
+      </SettingsSection>
       <p>試作用の鍵を使用してください。秘密鍵はアプリの終了時に破棄されます。</p>
       {bookmarks && userscripts && <Sync />}
     </>
@@ -81,9 +83,8 @@ function Sync() {
   }
   return (
     <>
-      <h3>暗号化同期</h3>
-      <div className="group">
-        <label className="formRow">
+      <SettingsSection title="暗号化同期">
+        <SettingsRow as="label">
           リレー
           <input
             aria-label="リレー"
@@ -91,17 +92,16 @@ function Sync() {
             ref={relay}
             disabled={busy}
           />
-        </label>
-        <div className={css.sync}>
-          <span role="status">{status}</span>
+        </SettingsRow>
+        <FormActions status={status}>
           <button className="secondary" disabled={busy} onClick={() => sync("push")}>
             送信
           </button>
           <button className="secondary" disabled={busy} onClick={() => sync("pull")}>
             受信
           </button>
-        </div>
-      </div>
+        </FormActions>
+      </SettingsSection>
       <p>同期対象：{sections}。</p>
       <p>
         受信した項目を一括で置き換え、すべてのユーザースクリプトを停止します。

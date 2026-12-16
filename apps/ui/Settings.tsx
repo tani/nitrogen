@@ -1,20 +1,13 @@
 import { useState, type KeyboardEvent } from "react";
-import {
-  actions,
-  available,
-  binding,
-  chord,
-  commands,
-  displayKey,
-  type Action,
-} from "@sumi/shared/commands";
+import { actions, available, binding, chord, commands, type Action } from "@sumi/shared/commands";
 import { run, type State } from "@sumi/shared/model";
+import { shortcut } from "@sumi/shared/ui/CommandButton";
+import { SearchField } from "@sumi/shared/ui/SearchField";
+import { SettingsSection } from "@sumi/shared/ui/SettingsSection";
+import { SettingsRow } from "@sumi/shared/ui/SettingsRow";
 import { Privacy, SiteInfo } from "./Privacy";
 import css from "./Settings.module.css";
 
-export function shortcut(state: State, id: Action) {
-  return displayKey(binding(id, state.bindings, window.host.mac), window.host.mac);
-}
 export function matches(e: KeyboardEvent, state: State, id: Action) {
   const value = binding(id, state.bindings, window.host.mac);
   return (
@@ -29,12 +22,7 @@ function Keys({ state }: { state: State }) {
   return (
     <>
       <div className={css.search}>
-        <input
-          placeholder="操作を検索"
-          aria-label="操作を検索"
-          value={filter}
-          onChange={(e) => set(e.target.value)}
-        />
+        <SearchField label="操作を検索" value={filter} onChange={set} />
         <button
           disabled={!Object.keys(state.bindings ?? {}).length}
           onClick={() => run("binding", null, "reset")}
@@ -50,7 +38,7 @@ function Keys({ state }: { state: State }) {
           {state.shortcutError}
         </p>
       )}
-      <div className="group">
+      <SettingsSection>
         {actions
           .filter(
             (id) =>
@@ -64,7 +52,7 @@ function Keys({ state }: { state: State }) {
             const key = shortcut(state, id);
             const active = state.recording === id;
             return (
-              <div key={id} className={css.row}>
+              <SettingsRow key={id} className={css.row}>
                 <span>{label}</span>
                 <button
                   aria-label={`${label}のキーを変更`}
@@ -87,10 +75,10 @@ function Keys({ state }: { state: State }) {
                 >
                   初期化
                 </button>
-              </div>
+              </SettingsRow>
             );
           })}
-      </div>
+      </SettingsSection>
     </>
   );
 }

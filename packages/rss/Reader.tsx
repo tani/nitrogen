@@ -1,4 +1,6 @@
 import { Icon } from "@sumi/shared/Icon";
+import { EmptyState } from "@sumi/shared/ui/EmptyState";
+import { ListRow } from "@sumi/shared/ui/ListRow";
 import { useState, useRef } from "react";
 import { run, type Panel } from "@sumi/shared/model";
 import css from "./Reader.module.css";
@@ -84,28 +86,21 @@ export function Reader({ state, launch, incoming }: Panel) {
         </>
       )}
       {!feed && !state.feeds.length && (
-        <div className="empty">
-          <Icon name="rss" size={44} />
-          <h3>購読中のフィードはありません</h3>
-          <p>フィードの URL を入力して「購読」を押してください。</p>
-        </div>
+        <EmptyState icon="rss" title="購読中のフィードはありません">
+          フィードの URL を入力して「購読」を押してください。
+        </EmptyState>
       )}
       {!!state.feeds.length && <h3>購読中</h3>}
       {state.feeds.map((u, i) => (
-        <div key={u} className="row">
-          <button
-            className={css.feed}
-            aria-current={u === source}
-            title={u}
-            onClick={() => read(u)}
-          >
-            <Icon name="rss" size={16} />
-            <span>{u}</span>
-          </button>
-          <button aria-label="削除" onClick={() => run("remove", "feeds", i)}>
-            <Icon name="close" size={17} />
-          </button>
-        </div>
+        <ListRow
+          key={u}
+          icon="rss"
+          label={u}
+          current={u === source}
+          onClick={() => read(u)}
+          deleteTitle="フィードの購読を解除"
+          onDelete={() => run("remove", "feeds", i)}
+        />
       ))}
       {state.feeds.includes(source) && (
         <>

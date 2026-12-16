@@ -1,4 +1,5 @@
 import { Icon } from "@sumi/shared/Icon";
+import { CommandButton } from "@sumi/shared/ui/CommandButton";
 import { run, type Tab, type State } from "@sumi/shared/model";
 import css from "./Reader.module.css";
 
@@ -10,12 +11,10 @@ export function FeedButton({
   tab,
   state,
   onClick,
-  shortcut,
 }: {
   tab: Tab;
   state: State;
   onClick: () => void;
-  shortcut: string;
 }) {
   if (!tab.feed || tab.feed.headlines) return null;
   const { links } = tab.feed;
@@ -24,17 +23,16 @@ export function FeedButton({
   const label = added ? "フィードを購読中" : "フィードを購読";
   return (
     <>
-      <button
+      <CommandButton
+        action="subscribeFeed"
+        state={state}
         aria-label={label}
         disabled={added}
         className={css.subscribe}
-        title={[[label, shortcut].filter(Boolean).join(" · "), primary.title, primary.url]
-          .filter(Boolean)
-          .join("\n")}
+        detail={primary.title ? `${primary.title}\n${primary.url}` : primary.url}
+        icon={added ? "check" : undefined}
         onClick={onClick}
-      >
-        <Icon name={added ? "check" : "rss"} />
-      </button>
+      />
       {links.length > 1 && (
         <label className={css.choices} title="購読するフィードを選択">
           <Icon name="down" size={14} />

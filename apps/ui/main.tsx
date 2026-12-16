@@ -2,6 +2,7 @@ import { Suspense, useState, useRef, useEffect, useEffectEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { hasPreview, sidebarWidth, toolbarHeight } from "@sumi/shared/chrome";
 import { Icon } from "@sumi/shared/Icon";
+import { CommandButton } from "@sumi/shared/ui/CommandButton";
 import { type MenuAction, type State, run } from "@sumi/shared/model";
 import { Stacks } from "@sumi/tabs/Stacks";
 import { builtins, subscribe, useContainers } from "./builtins";
@@ -176,37 +177,35 @@ function App() {
   }, [page, settings, tab?.title, tab?.u]);
   const sidebarLabel = state.sidebarHidden ? "サイドバーを表示" : "サイドバーを隠す";
   const sidebarToggle = (
-    <button
-      title={sidebarLabel}
+    <CommandButton
+      action="sidebar"
+      state={state}
+      size={19}
       aria-label={sidebarLabel}
       aria-expanded={!state.sidebarHidden}
       aria-controls="sidebar"
       onClick={() => run("sidebar")}
-    >
-      <Icon name="sidebar" size={19} />
-    </button>
+    />
   );
   return (
     <div className={css.shell} data-collapsed={state.sidebarHidden} data-mac={window.host.mac}>
       <aside id="sidebar" className={css.sidebar} hidden={state.sidebarHidden}>
         <div className={css.titlebar}>
           {!window.host.mac && <strong>Sumi</strong>}
-          <button aria-label="設定" title="設定" onClick={() => preferences("settings")}>
-            <Icon name="settings" />
-          </button>
-          <button
-            aria-label="新しいウィンドウ"
-            title="新しいウィンドウ"
-            onClick={() => run("window")}
-          >
-            <Icon name="window" />
-          </button>
+          <CommandButton action="settings" state={state} onClick={() => preferences("settings")} />
+          <CommandButton action="window" state={state} onClick={() => run("window")} />
           {!state.sidebarHidden && sidebarToggle}
         </div>
-        <button className={css.newTab} aria-label="新しいタブ" aria-current={home} onClick={newTab}>
-          <Icon name="add" size={20} />
+        <CommandButton
+          action="newTab"
+          state={state}
+          size={20}
+          className={css.newTab}
+          aria-current={home}
+          onClick={newTab}
+        >
           新しいタブ
-        </button>
+        </CommandButton>
         {panels.length > 0 && (
           <>
             <h2 className={css.library}>ライブラリ</h2>
@@ -252,22 +251,20 @@ function App() {
         {state.sidebarHidden && <div className={css.reveal}>{sidebarToggle}</div>}
         {tab && (
           <div className={css.navigation}>
-            <button
-              aria-label="戻る"
-              title="戻る"
+            <CommandButton
+              action="back"
+              state={state}
+              size={20}
               disabled={!state.canGoBack}
               onClick={() => run("back")}
-            >
-              <Icon name="back" size={20} />
-            </button>
-            <button
-              aria-label="進む"
-              title="進む"
+            />
+            <CommandButton
+              action="forward"
+              state={state}
+              size={20}
               disabled={!state.canGoForward}
               onClick={() => run("forward")}
-            >
-              <Icon name="forward" size={20} />
-            </button>
+            />
           </div>
         )}
         <form
@@ -290,14 +287,9 @@ function App() {
           }}
         >
           {tab ? (
-            <button
-              type="button"
-              title="サイト情報"
-              aria-label="サイト情報"
-              onClick={() => preferences("site")}
-            >
+            <CommandButton action="site" state={state} onClick={() => preferences("site")}>
               {TabIcon ? <TabIcon key={tab.id} tab={tab} /> : <Icon name="site" size={16} />}
-            </button>
+            </CommandButton>
           ) : (
             search && <Icon name="search" size={home ? 21 : 16} />
           )}
@@ -331,24 +323,25 @@ function App() {
             }}
           />
           {tab && state.zoom && state.zoom !== 100 && (
-            <button
-              type="button"
+            <CommandButton
+              action="zoomReset"
+              state={state}
               className={css.scale}
+              aria-label={`${state.zoom}%`}
               title="実際のサイズに戻す"
               onClick={() => run("zoomReset")}
             >
               {state.zoom}%
-            </button>
+            </CommandButton>
           )}
           {tab && (
-            <button
-              type="button"
+            <CommandButton
+              action={tab.loading ? "stop" : "reload"}
+              state={state}
+              size={15}
               aria-label={tab.loading ? "読み込みを停止" : "再読み込み"}
-              title={tab.loading ? "読み込みを停止" : "再読み込み"}
               onClick={() => run(tab.loading ? "stop" : "reload")}
-            >
-              <Icon name={tab.loading ? "stop" : "refresh"} size={15} />
-            </button>
+            />
           )}
           {selector}
           {home && (
@@ -366,14 +359,15 @@ function App() {
           </div>
         )}
         {!home && (
-          <button
+          <CommandButton
+            action="newTab"
+            state={state}
+            size={20}
             className={css.plus}
             aria-label="新しいタブを開く"
             title="新しいタブ"
             onClick={newTab}
-          >
-            <Icon name="add" size={20} />
-          </button>
+          />
         )}
         {tab?.loading && (
           <div role="progressbar" aria-label="読み込み中" className={css.progress} />

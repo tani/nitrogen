@@ -1,6 +1,7 @@
 import { containerNames } from "@sumi/shared/chrome";
 import type { Download } from "@sumi/shared/downloads";
 import { Icon } from "@sumi/shared/Icon";
+import { EmptyState } from "@sumi/shared/ui/EmptyState";
 import { run, type Panel, type State } from "@sumi/shared/model";
 import css from "./Downloads.module.css";
 
@@ -55,11 +56,9 @@ export function Downloads({ state }: Panel) {
   const rows = state.downloads;
   if (!rows?.length)
     return (
-      <div className="empty">
-        <Icon name="downloads" size={52} />
-        <h3>ダウンロードはありません</h3>
-        <p>このウィンドウで保存したファイルがここに表示されます。</p>
-      </div>
+      <EmptyState icon="downloads" title="ダウンロードはありません">
+        このウィンドウで保存したファイルがここに表示されます。
+      </EmptyState>
     );
   return (
     <>

@@ -1,0 +1,45 @@
+.row,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.row {
+  justify-content: space-between;
+  min-height: 40px;
+  padding: 6px 0;
+}
+.row + .row,
+.row + .actions {
+  border-top: 1px solid var(--line);
+}
+.row > div,
+.actions > span {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.row select {
+  border-radius: 7px;
+  padding: 4px 8px;
+  background: var(--field);
+}
+.row input[type="checkbox"]:not([role="switch"]) {
+  flex: none;
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  box-shadow: none;
+  padding: 0;
+}
+.row input:focus-visible {
+  outline: 3px solid var(--accent);
+}
+.actions {
+  justify-content: flex-end;
+  gap: 10px;
+}
+.row + .actions {
+  padding-top: 10px;
+}

@@ -12,8 +12,7 @@
   right: 4px;
   color: var(--secondary);
 }
-.pub,
-.sync {
+.pub {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -21,13 +20,10 @@
   margin-top: 14px;
   padding-top: 14px;
 }
-.pub span,
-.sync span {
+.pub span {
   flex: 1;
   color: var(--secondary);
   overflow-wrap: anywhere;
-}
-.pub span {
   text-align: right;
   font:
     12px ui-monospace,

@@ -4,6 +4,8 @@ import { highlight } from "./highlight";
 import { readMetadata } from "./metadata";
 import { Icon } from "@sumi/shared/Icon";
 import { Switch } from "@sumi/shared/Switch";
+import { ListRow } from "@sumi/shared/ui/ListRow";
+import { FormActions } from "@sumi/shared/ui/FormActions";
 import { run, type Panel, type Script } from "@sumi/shared/model";
 import css from "./Manager.module.css";
 
@@ -117,8 +119,7 @@ export function Manager({ state, incoming }: Panel) {
             {token ? draft.code : undefined}
           </div>
         </div>
-        <div className={css.actions}>
-          <span role="status">{message || (installed ? "追加済みです。" : "")}</span>
+        <FormActions status={message || (installed ? "追加済みです。" : "")}>
           {token && (
             <button
               type="button"
@@ -138,30 +139,29 @@ export function Manager({ state, incoming }: Panel) {
               {original ? "変更を保存" : "無効の状態で追加"}
             </button>
           )}
-        </div>
+        </FormActions>
       </form>
       <p>
         @match・@include がある場合は URL
         欄より優先します。保存後に対象とコードを確認し、有効化してページを再読み込みしてください。
       </p>
       {state.scripts.map((a, i) => (
-        <div key={i} className="row">
-          <button title={a.pattern} disabled={!!token} onClick={() => load(a)}>
-            <Icon name="code" />
-            <span>
-              {a.name}
-              <small>{a.pattern}</small>
-            </span>
-          </button>
+        <ListRow
+          key={i}
+          icon="code"
+          label={a.name}
+          subtitle={a.pattern}
+          disabled={!!token}
+          onClick={() => load(a)}
+          deleteTitle="スクリプトを削除"
+          onDelete={() => run("remove", "scripts", i)}
+        >
           <Switch
             label={`${a.name} を有効化`}
             checked={a.enabled}
             onChange={() => run("toggle", i).catch((e) => note(String(e)))}
           />
-          <button aria-label="削除" onClick={() => run("remove", "scripts", i)}>
-            <Icon name="delete" />
-          </button>
-        </div>
+        </ListRow>
       ))}
     </>
   );

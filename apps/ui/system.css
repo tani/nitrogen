@@ -128,8 +128,7 @@ main [role="status"] {
 main p {
   margin: 8px 3px 16px;
 }
-main form,
-.formRow {
+main form {
   display: flex;
   gap: 10px;
   align-items: center;
@@ -150,12 +149,6 @@ main input:focus {
 main button {
   font-weight: 500;
 }
-main button[aria-label="削除"] {
-  color: var(--muted);
-}
-main button[aria-label="削除"]:hover {
-  color: var(--danger);
-}
 .group {
   padding: 16px;
   border-radius: var(--radius);
@@ -166,37 +159,6 @@ main button[aria-label="削除"]:hover {
 }
 .group + .group {
   margin-top: 16px;
-}
-.row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 0;
-}
-.row + .row {
-  border-top: 1px solid var(--line);
-}
-.row > button:first-child {
-  flex: 1;
-  justify-content: flex-start;
-  text-align: left;
-  gap: 10px;
-}
-.row > button:first-child svg {
-  color: var(--link);
-}
-.row span {
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-}
-.row small {
-  display: block;
-  color: var(--secondary);
-  font-size: 12px;
-  font-weight: 400;
-  text-overflow: ellipsis;
-  overflow: hidden;
 }
 .action,
 .secondary {
