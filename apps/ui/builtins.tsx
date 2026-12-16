@@ -7,8 +7,7 @@ import { Switch } from "@sumi/shared/Switch";
 import { run, type MenuAction, type State, type Tab } from "@sumi/shared/model";
 import { Favicon } from "@sumi/tabs/Favicon";
 import { Reader } from "@sumi/rss/Reader";
-import { FeedButton, FeedPage, subscribeFeed } from "@sumi/rss/Subscription";
-import { InstallPage } from "@sumi/scripts/InstallPage";
+import { FeedButton, subscribeFeed } from "@sumi/rss/Subscription";
 import { Library } from "@sumi/bookmarks/Library";
 import { Signer } from "@sumi/nostr/Signer";
 import { Landscape } from "./Landscape";
@@ -72,8 +71,6 @@ export const builtins = {
   panels,
   toolbar,
   FindBar: extensions["find-in-page"] ? FindBar : null,
-  FeedPage: extensions.rss ? FeedPage : null,
-  InstallPage: extensions.userscripts ? InstallPage : null,
   TabAction: extensions["tab-sleep"] ? Rest : null,
   Footer: extensions.adblock ? Shield : null,
   DownloadStatus: extensions.downloads ? DownloadStatus : null,

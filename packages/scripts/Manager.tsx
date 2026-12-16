@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CodeJar } from "codejar";
 import { highlight } from "./highlight";
+import { readMetadata } from "./metadata";
 import { Icon } from "@sumi/shared/Icon";
 import { Switch } from "@sumi/shared/Switch";
 import { run, type Panel, type Script } from "@sumi/shared/model";
@@ -11,14 +12,29 @@ const sample = {
   pattern: "https://example.org/*",
   code: "// ページの背景色を変更\nconst color = '#e3f1e9';\ndocument.body.style.background = color;",
 };
-export function Manager({ state }: Panel) {
-  const [draft, set] = useState(sample),
+export function Manager({ state, incoming }: Panel) {
+  const token = incoming?.scriptPreview;
+  const [draft, set] = useState(token ? { name: "", pattern: "", code: "" } : sample),
     [original, edit] = useState<Script>(),
     [message, note] = useState("");
   const changedFields = useRef(false);
   const el = useRef<HTMLDivElement>(null),
     jar = useRef<CodeJar | null>(null);
   useEffect(() => {
+    if (token) {
+      run("scriptPreview", token, "source").then(
+        (code) => {
+          if (!code) return;
+          const meta = readMetadata(code);
+          const name = meta?.get("name")?.[0] ?? "";
+          const pattern = (meta?.get("match") ?? meta?.get("include") ?? []).join(" ");
+          set({ name, pattern, code });
+          if (!name || !pattern) note("@name と @match または @include が必要です。");
+        },
+        (e) => note(String(e)),
+      );
+      return;
+    }
     const editor = CodeJar(el.current!, highlight, { tab: "  " });
     editor.updateCode(draft.code);
     editor.onUpdate((code) =>
@@ -26,12 +42,14 @@ export function Manager({ state }: Panel) {
     );
     jar.current = editor;
     return () => editor.destroy();
-  }, [original]);
+  }, [original, token]);
   useEffect(() => {
+    if (token) return;
     const start = original || sample;
     changedFields.current = draft.name !== start.name || draft.pattern !== start.pattern;
     run("dirty", changedFields.current || jar.current?.toString() !== start.code);
-  }, [draft, original]);
+  }, [draft, original, token]);
+  const installed = token && state.scripts.some((s) => s.code === draft.code);
   function load(a?: Script) {
     set({ ...(a || sample) });
     edit(a);
@@ -44,6 +62,11 @@ export function Manager({ state }: Panel) {
         className={`group ${css.editor}`}
         onSubmit={async (e) => {
           e.preventDefault();
+          if (token) {
+            if (!installed && draft.name && draft.pattern)
+              await run("scriptPreview", token, "install").catch((e) => note(String(e)));
+            return;
+          }
           const code = jar.current!.toString();
           if (!code.trim()) return note("コードを入力してください");
           const next = { name: draft.name.trim(), pattern: draft.pattern.trim(), code };
@@ -63,6 +86,7 @@ export function Manager({ state }: Panel) {
               placeholder="名前（@name があれば省略可）"
               aria-label="名前"
               value={draft.name}
+              readOnly={!!token}
               onChange={(e) => set({ ...draft, name: e.target.value })}
             />
           </label>
@@ -71,6 +95,7 @@ export function Manager({ state }: Panel) {
             <input
               aria-label="URL パターン"
               value={draft.pattern}
+              readOnly={!!token}
               onChange={(e) => set({ ...draft, pattern: e.target.value })}
             />
           </label>
@@ -78,6 +103,7 @@ export function Manager({ state }: Panel) {
         <div className={css.frame}>
           <div className={css.language}>
             <Icon name="code" size={16} /> JavaScript
+            {incoming && <span dir="ltr">{incoming.u}</span>}
           </div>
           <div
             role="textbox"
@@ -85,16 +111,33 @@ export function Manager({ state }: Panel) {
             aria-label="JavaScript"
             className={css.code}
             ref={el}
-          />
+            aria-readonly={!!token}
+            tabIndex={token ? 0 : undefined}
+          >
+            {token ? draft.code : undefined}
+          </div>
         </div>
         <div className={css.actions}>
-          <span role="status">{message}</span>
+          <span role="status">{message || (installed ? "追加済みです。" : "")}</span>
+          {token && (
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => run("scriptPreview", token, "cancel")}
+            >
+              {installed ? "コードを表示" : "キャンセル"}
+            </button>
+          )}
           {original && (
             <button className="secondary" type="button" onClick={() => load()}>
               キャンセル
             </button>
           )}
-          <button className="action">{original ? "変更を保存" : "無効の状態で追加"}</button>
+          {!installed && (
+            <button className="action" disabled={!!token && (!draft.name || !draft.pattern)}>
+              {original ? "変更を保存" : "無効の状態で追加"}
+            </button>
+          )}
         </div>
       </form>
       <p>
@@ -103,7 +146,7 @@ export function Manager({ state }: Panel) {
       </p>
       {state.scripts.map((a, i) => (
         <div key={i} className="row">
-          <button title={a.pattern} onClick={() => load(a)}>
+          <button title={a.pattern} disabled={!!token} onClick={() => load(a)}>
             <Icon name="code" />
             <span>
               {a.name}

@@ -9,19 +9,8 @@ import { Settings, matches } from "./Settings";
 import { useSuggestions } from "./History";
 import css from "./Shell.module.css";
 
-const {
-  panels,
-  toolbar,
-  TabAction,
-  Footer,
-  Home,
-  TabIcon,
-  search,
-  FindBar,
-  FeedPage,
-  InstallPage,
-  DownloadStatus,
-} = builtins;
+const { panels, toolbar, TabAction, Footer, Home, TabIcon, search, FindBar, DownloadStatus } =
+  builtins;
 type Page = (typeof panels)[number];
 
 function App() {
@@ -49,6 +38,11 @@ function App() {
   const [link, preview] = useState<{ id: number; url: string }>();
   const suggestions = useSuggestions({ tab, box, address, state });
   const home = !tab && !page && !settings;
+  const incoming =
+    tab && hasPreview(tab)
+      ? panels.find(({ id }) => id === (tab.scriptPreview ? "userscripts" : "rss"))
+      : undefined;
+  const activePanel = tab ? incoming : page;
   const content = useRef<HTMLElement>(null);
   useEffect(() => {
     content.current?.scrollTo(0, 0);
@@ -220,7 +214,7 @@ function App() {
               {panels.map((panel) => (
                 <button
                   key={panel.name}
-                  aria-current={!tab && page === panel}
+                  aria-current={activePanel === panel}
                   onClick={() => select(panel)}
                 >
                   <Icon name={panel.icon} />
@@ -393,21 +387,6 @@ function App() {
         className={css.main}
         hidden={home || (!!tab && !tab.failure && !hasPreview(tab))}
       >
-        {InstallPage && tab?.scriptPreview && (
-          <InstallPage
-            key={tab.scriptPreview}
-            tab={tab}
-            state={state}
-            openManager={() => select(panels.find((panel) => panel.id === "userscripts"))}
-          />
-        )}
-        {FeedPage && tab?.feed?.headlines && (
-          <FeedPage
-            tab={tab}
-            state={state}
-            openReader={() => select(panels.find((panel) => panel.id === "rss"))}
-          />
-        )}
         {tab?.failure && (
           <section>
             <h1>ページを開けませんでした</h1>
@@ -427,7 +406,18 @@ function App() {
             />
           </>
         )}
-        {!tab && page && <h1>{page.name}</h1>}
+        {activePanel && <h1>{activePanel.name}</h1>}
+        {incoming && tab && (
+          <Suspense fallback={<p>読み込み中…</p>}>
+            <incoming.Panel
+              key={tab.scriptPreview ?? tab.u}
+              state={state}
+              launch={launch}
+              box={box}
+              incoming={tab}
+            />
+          </Suspense>
+        )}
         {opened.map(({ name, Panel }) => (
           <section key={name} hidden={!!tab || page?.name !== name}>
             <Suspense fallback={<p>読み込み中…</p>}>

@@ -105,4 +105,4 @@ declare global {
   }
 }
 export const run = window.host.run;
-export type Panel = { state: State; launch: (url: string) => void; box?: Tab["c"] };
+export type Panel = { state: State; launch: (url: string) => void; box?: Tab["c"]; incoming?: Tab };

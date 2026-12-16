@@ -421,18 +421,19 @@ describe("Electron", () => {
     ]);
   });
 
-  test("フィードへのリンクは購読確認ページを開き、拒否、戻る、購読済み表示に対応する", async () => {
+  test("フィードへのリンクはリーダーに URL を入力し、XML 表示、戻る、購読に対応する", async () => {
     await launch();
     const id = await open("/magazine", "personal");
-    const prompt = page.getByRole("heading", { name: "このフィードを購読しますか？" });
+    const prompt = page.getByRole("textbox", { name: "フィードの URL" });
     await clickGuest("feed");
     await prompt.waitFor();
+    expect(await prompt.inputValue()).toBe(site + "/news/feed");
     await page.getByText("東京の桜", { exact: true }).waitFor();
     await page.getByRole("button", { name: "新着記事、個人", exact: true }).waitFor();
     expect(await current(site + "/news/feed", "personal")).toBe(id);
     const visible = () => win.evaluate((w) => w.current!.v!.getVisible());
     expect(await visible()).toBe(false);
-    await page.getByRole("button", { name: "購読しない" }).click();
+    await page.getByRole("button", { name: "XML を表示" }).click();
     await expect.poll(visible).toBe(true);
     await run("back");
     await current(site + "/magazine", "personal");
@@ -444,11 +445,10 @@ describe("Electron", () => {
     await run("show", id);
     await prompt.waitFor();
     expect(await visible()).toBe(false);
-    await page.getByRole("button", { name: "購読する", exact: true }).click();
-    await page.getByRole("button", { name: "RSS リーダーを開く" }).click();
+    await page.getByRole("button", { name: "購読", exact: true }).click();
     await page.locator(`main button[title="${site}/news/feed"]`).waitFor();
     await open("/news/feed", "work");
-    await page.getByRole("heading", { name: "このフィードを購読中です" }).waitFor();
+    await page.getByRole("button", { name: "読む", exact: true }).waitFor();
     await enter(site + "/plain");
     await current(site + "/plain", "work");
     expect(await visible()).toBe(true);
@@ -462,7 +462,7 @@ describe("Electron", () => {
     ]) {
       await open(path, "private");
       await page.getByRole("heading", { name: title, exact: true }).waitFor();
-      await page.getByRole("button", { name: "購読しない" }).click();
+      await page.getByRole("button", { name: "XML を表示" }).click();
     }
     await open("/not-feed", "personal");
     expect(await win.evaluate((w) => w.current!.v!.getVisible())).toBe(true);
@@ -524,15 +524,19 @@ describe("Electron", () => {
   test("ユーザースクリプトのリンクから確認し、明示的な操作でだけ無効の状態で追加する", async () => {
     await launch();
     const id = await open("/scripts", "work");
-    const install = page.getByRole("button", { name: "インストール", exact: true });
+    const install = page.getByRole("button", { name: "無効の状態で追加", exact: true });
     const stored = async () =>
       JSON.parse(await readFile(join(profile, "library.json"), "utf8")).scripts;
     await clickGuest("install");
     await install.waitFor();
     expect(await current(site + "/reader.user.js?v=1", "work")).toBe(id);
-    expect(await page.locator("main pre").textContent()).toBe(userscript);
-    await page.getByRole("heading", { name: "読書モード" }).waitFor();
-    await page.getByText("GM_addStyle", { exact: true }).waitFor();
+    await expect
+      .poll(() => page.getByRole("textbox", { name: "名前" }).inputValue())
+      .toBe("読書モード");
+    expect(await page.getByRole("textbox", { name: "URL パターン" }).inputValue()).toBe(
+      "http://127.0.0.1/*",
+    );
+    expect(await page.getByRole("textbox", { name: "JavaScript" }).textContent()).toBe(userscript);
     const stale = await win.evaluate((w) => w.current!.scriptPreview!);
     await page.getByRole("button", { name: "キャンセル", exact: true }).click();
     await expect.poll(() => win.evaluate((w) => w.current!.v!.getVisible())).toBe(true);
@@ -549,14 +553,14 @@ describe("Electron", () => {
     await current(site + "/scripts", "work");
     await run("show", next);
     await install.click();
-    await page.getByRole("button", { name: "スクリプトを開く" }).click();
+    await page.getByRole("switch", { name: "読書モード を有効化" }).waitFor();
     expect(await stored()).toEqual([
       { name: "読書モード", pattern: "http://127.0.0.1/*", code: userscript, enabled: false },
     ]);
     await open("/check", "personal");
     expect(await guest("document.body.dataset.reader")).toBeUndefined();
     await open("/reader.user.js?v=1", "personal");
-    await page.getByRole("heading", { name: "インストール済みのスクリプト" }).waitFor();
+    await page.getByText("追加済みです。").waitFor();
     expect(await install.count()).toBe(0);
     await enter(site + "/next");
     await current(site + "/next", "personal");
@@ -566,8 +570,8 @@ describe("Electron", () => {
   test("ユーザースクリプトの対象外ページはそのまま表示し、未対応の権限は保存しない", async () => {
     await launch("--disable-sumi-extensions=rss");
     await open("/invalid.user.js", "personal");
-    await page.getByRole("button", { name: "インストール", exact: true }).click();
-    await page.getByRole("alert").filter({ hasText: "GM_unknown" }).waitFor();
+    await page.getByRole("button", { name: "無効の状態で追加", exact: true }).click();
+    await page.getByRole("status").filter({ hasText: "GM_unknown" }).waitFor();
     for (const [path, c] of [
       ["/plain.js", "personal"],
       ["/page.user.js", "work"],

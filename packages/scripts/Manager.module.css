@@ -1,39 +1,3 @@
-.install h2 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 17px;
-  overflow-wrap: anywhere;
-}
-.install dl,
-.install pre {
-  margin: 0;
-}
-.install dl > div {
-  display: grid;
-  grid-template-columns: 120px minmax(0, 1fr);
-  padding: 7px 0;
-  border-top: 1px solid var(--line);
-}
-.install dt {
-  color: var(--secondary);
-}
-.install dd {
-  margin: 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.install pre {
-  min-height: 0;
-  max-height: 30vh;
-}
-.install [role="alert"] {
-  color: var(--danger);
-}
-.install .actions {
-  justify-content: flex-end;
-  margin-top: 16px;
-}
 form.editor {
   display: grid;
   gap: 16px;
@@ -70,6 +34,10 @@ form.editor {
 }
 .frame:focus-within {
   box-shadow: var(--ring);
+}
+.language span {
+  overflow-wrap: anywhere;
+  font-weight: 400;
 }
 .language {
   background: light-dark(#f6f8fa, #2f363d);

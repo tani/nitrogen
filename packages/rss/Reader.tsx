@@ -16,7 +16,10 @@ function parse(xml: string, url: string) {
   }
   return articles;
 }
-export function Reader({ state, launch }: Panel) {
+export function Reader({ state, launch, incoming }: Panel) {
+  const feed = incoming?.feed?.links[0];
+  const [url, change] = useState(feed?.url ?? "");
+  const subscribed = state.feeds.includes(url);
   const [articles, set] = useState<ReturnType<typeof parse>>([]),
     [status, note] = useState(""),
     [source, setSource] = useState(""),
@@ -42,18 +45,45 @@ export function Reader({ state, launch }: Panel) {
         className="group"
         onSubmit={async (e) => {
           e.preventDefault();
-          const f = e.currentTarget;
-          const raw = String(new FormData(f).get("url")).trim();
-          await run("feed", raw);
-          f.reset();
+          const form = e.currentTarget;
+          const raw = String(new FormData(form).get("url")).trim();
+          if (!state.feeds.includes(raw)) await run("feed", raw);
+          if (!incoming) {
+            form.reset();
+            change("");
+          }
           read(new URL(raw.includes("://") ? raw : "https://" + raw).href);
         }}
       >
         <Icon name="rss" />
-        <input aria-label="フィードの URL" required name="url" placeholder="RSS / Atom の URL" />
-        <button className="action">購読</button>
+        <input
+          aria-label="フィードの URL"
+          required
+          name="url"
+          placeholder="RSS / Atom の URL"
+          defaultValue={feed?.url}
+          onChange={(e) => change(e.target.value)}
+        />
+        {incoming && feed && (
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => run("feedSource", incoming.id, feed.url)}
+          >
+            XML を表示
+          </button>
+        )}
+        <button className="action">{subscribed ? "読む" : "購読"}</button>
       </form>
-      {!state.feeds.length && (
+      {feed && feed.url === url && !source && (
+        <>
+          <h3>{feed.title || feed.url}</h3>
+          {incoming?.feed?.headlines?.map((title, i) => (
+            <p key={i}>{title}</p>
+          ))}
+        </>
+      )}
+      {!feed && !state.feeds.length && (
         <div className="empty">
           <Icon name="rss" size={44} />
           <h3>購読中のフィードはありません</h3>
