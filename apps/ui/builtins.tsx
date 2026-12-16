@@ -1,5 +1,5 @@
 import { lazy, useEffect, useState, type Dispatch, type SetStateAction } from "react";
-import { containerNames, panelNames } from "@sumi/shared/chrome";
+import { containerNames, hasPreview, panelNames } from "@sumi/shared/chrome";
 import { Icon, containers } from "@sumi/shared/Icon";
 import { commands } from "@sumi/shared/commands";
 import { shortcut } from "./Settings";
@@ -8,6 +8,7 @@ import { run, type MenuAction, type State, type Tab } from "@sumi/shared/model";
 import { Favicon } from "@sumi/tabs/Favicon";
 import { Reader } from "@sumi/rss/Reader";
 import { FeedButton, FeedPage, subscribeFeed } from "@sumi/rss/Subscription";
+import { InstallPage } from "@sumi/scripts/InstallPage";
 import { Library } from "@sumi/bookmarks/Library";
 import { Signer } from "@sumi/nostr/Signer";
 import { Landscape } from "./Landscape";
@@ -39,13 +40,13 @@ const toolbar = (
     {
       id: "translate",
       action: "translate",
-      invoke: (tab: Tab) => !tab.feed?.headlines && run("translate", tab.id),
+      invoke: (tab: Tab) => !hasPreview(tab) && run("translate", tab.id),
       Button: Translate,
     },
     {
       id: "find-in-page",
       action: "find",
-      invoke: (tab: Tab) => !tab.feed?.headlines && run("find", tab.id, "open"),
+      invoke: (tab: Tab) => !hasPreview(tab) && run("find", tab.id, "open"),
       Button: FindButton,
     },
     {
@@ -72,6 +73,7 @@ export const builtins = {
   toolbar,
   FindBar: extensions["find-in-page"] ? FindBar : null,
   FeedPage: extensions.rss ? FeedPage : null,
+  InstallPage: extensions.userscripts ? InstallPage : null,
   TabAction: extensions["tab-sleep"] ? Rest : null,
   Footer: extensions.adblock ? Shield : null,
   DownloadStatus: extensions.downloads ? DownloadStatus : null,

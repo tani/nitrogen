@@ -1,3 +1,9 @@
+import type { Tab } from "./model.ts";
+
+export function hasPreview(tab: Pick<Tab, "feed" | "scriptPreview">) {
+  return !!(tab.feed?.headlines || tab.scriptPreview);
+}
+
 // Electron positions the guest view in DIP; the shell uses the same values in CSS pixels.
 export const sidebarWidth = 248;
 export const toolbarHeight = 64;

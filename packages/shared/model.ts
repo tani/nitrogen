@@ -23,6 +23,7 @@ export interface Tab extends Record<Flag, boolean> {
   audible?: boolean;
   video?: "ready" | "pip";
   feed?: FeedDiscovery;
+  scriptPreview?: number;
   loading?: boolean;
   failure?: string;
   iconVersion?: number;
@@ -72,6 +73,7 @@ type Command =
   | ["share", number, { x: number; y: number }]
   | ["pip", number]
   | ["subscribeFeed" | "feedSource", number, string]
+  | ["scriptPreview", number, "source" | "install" | "cancel"]
   | ["translate", number]
   | ["rest"]
   | ["favicon", number, number]

@@ -1,6 +1,6 @@
 import { Suspense, useState, useRef, useEffect, useEffectEvent } from "react";
 import { createRoot } from "react-dom/client";
-import { sidebarWidth, toolbarHeight } from "@sumi/shared/chrome";
+import { hasPreview, sidebarWidth, toolbarHeight } from "@sumi/shared/chrome";
 import { Icon } from "@sumi/shared/Icon";
 import { type MenuAction, type State, run } from "@sumi/shared/model";
 import { Stacks } from "@sumi/tabs/Stacks";
@@ -19,6 +19,7 @@ const {
   search,
   FindBar,
   FeedPage,
+  InstallPage,
   DownloadStatus,
 } = builtins;
 type Page = (typeof panels)[number];
@@ -51,7 +52,7 @@ function App() {
   const content = useRef<HTMLElement>(null);
   useEffect(() => {
     content.current?.scrollTo(0, 0);
-  }, [page, settings, tab?.id, tab?.feed?.headlines !== undefined]);
+  }, [page, settings, tab?.id, tab?.feed?.headlines !== undefined, tab?.scriptPreview]);
   function preferences(which: "settings" | "site") {
     suggestions.dismiss();
     choose(undefined);
@@ -365,7 +366,7 @@ function App() {
         {tab && toolbar.length > 0 && (
           <div className={css.tools}>
             {toolbar.map(({ id, Button, invoke }) => {
-              if (tab.feed?.headlines && (id === "translate" || id === "find-in-page")) return null;
+              if (hasPreview(tab) && (id === "translate" || id === "find-in-page")) return null;
               return <Button key={id} tab={tab} state={state} onClick={() => invoke(tab)} />;
             })}
           </div>
@@ -390,8 +391,16 @@ function App() {
       <main
         ref={content}
         className={css.main}
-        hidden={home || (!!tab && !tab.failure && !tab.feed?.headlines)}
+        hidden={home || (!!tab && !tab.failure && !hasPreview(tab))}
       >
+        {InstallPage && tab?.scriptPreview && (
+          <InstallPage
+            key={tab.scriptPreview}
+            tab={tab}
+            state={state}
+            openManager={() => select(panels.find((panel) => panel.id === "userscripts"))}
+          />
+        )}
         {FeedPage && tab?.feed?.headlines && (
           <FeedPage
             tab={tab}

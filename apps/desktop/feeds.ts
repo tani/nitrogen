@@ -21,31 +21,6 @@ function valid(data: FeedDiscovery, page: string) {
   );
 }
 
-// Chromium shows RSS and Atom as plain text, whose fallback encoding is not XML's UTF-8.
-export function setupFeedEncoding(session: Electron.Session) {
-  session.webRequest.onHeadersReceived(
-    { urls: ["http://*/*", "https://*/*"], types: ["mainFrame"] },
-    ({ responseHeaders: headers }, reply) => {
-      if (!headers) return reply({});
-      const type = Object.keys(headers).find((key) => key.toLowerCase() === "content-type");
-      const value = type && headers[type][0];
-      if (
-        !type ||
-        !value ||
-        !/^application\/(?:rss|atom)\+xml\s*(?:;|$)/i.test(value) ||
-        /;\s*charset\s*=/i.test(value)
-      )
-        return reply({});
-      const disposition = Object.keys(headers).find(
-        (key) => key.toLowerCase() === "content-disposition",
-      );
-      if (disposition && /^attachment/i.test(headers[disposition][0])) return reply({});
-      headers[type] = [value + "; charset=utf-8"];
-      reply({ responseHeaders: headers });
-    },
-  );
-}
-
 export function activateFeeds(host: ExtensionHost, { db, save, sendTo }: Context) {
   function subscribe(value: string) {
     const link = url(value);

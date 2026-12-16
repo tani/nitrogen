@@ -1,6 +1,7 @@
 import { Script } from "node:vm";
 import type { Script as UserScript } from "@sumi/shared/model.ts";
 import { runtime } from "./runtime.ts";
+import { readMetadata } from "./metadata.ts";
 
 export interface CompiledScript {
   name: string;
@@ -48,19 +49,9 @@ const allowed = new Set([
 ]);
 
 function metadata(code: string) {
-  const header = code.match(
-    /^\s*\/\/[ \t]*==UserScript==[ \t]*\r?\n([\s\S]*?)^[ \t]*\/\/[ \t]*==\/UserScript==[ \t]*$/m,
-  )?.[1];
+  const header = readMetadata(code);
   if (!header && code.includes("==UserScript==")) throw Error("UserScript ヘッダーが不正です");
-  const meta: Metadata = new Map();
-  for (const line of (header || "").split("\n")) {
-    const m = /^\s*\/\/\s*@([\w-]+)\b(.*)$/.exec(line.trimEnd());
-    if (!m) continue;
-    const values = meta.get(m[1]);
-    const value = m[2].trim();
-    if (values) values.push(value);
-    else meta.set(m[1], [value]);
-  }
+  const meta: Metadata = header ?? new Map();
   for (const key of ["sandbox", "inject-into"])
     if (meta.has(key)) throw Error(`@${key} は未対応です`);
   const grants = new Set(meta.get("grant"));

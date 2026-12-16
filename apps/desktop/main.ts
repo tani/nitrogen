@@ -19,7 +19,7 @@ import { pageMenu } from "./pageMenu.ts";
 import { tabActions } from "./tabActions.ts";
 import { privacy } from "./privacy.ts";
 import { activateDownloads } from "./downloads.ts";
-import { setupFeedEncoding } from "./feeds.ts";
+import { setupDocuments } from "./documents.ts";
 import type { Flag } from "@sumi/shared/model";
 const bench = process.argv.includes("--bench");
 const smoke = bench || process.argv.includes("--smoke");
@@ -73,7 +73,7 @@ const { open, add, create, visit, inPlace, navigateHistory, layout } = createPag
   keys,
   setup(session, c) {
     sites.setup(session, c);
-    if (enabled.rss) setupFeedEncoding(session);
+    setupDocuments(session, enabled.rss, enabled.userscripts && c !== "private");
     if (downloads) downloads.setup(session, c);
     else session.on("will-download", (e) => e.preventDefault());
   },
@@ -143,6 +143,7 @@ function sendTo(win: ShellWindow) {
           audible: v?.webContents.isCurrentlyAudible(),
           video,
           feed: win.current?.id === id && !failure ? feed : undefined,
+          scriptPreview: win.current?.id === id && !failure ? win.current.scriptPreview : undefined,
           muted,
           loading,
           failure,

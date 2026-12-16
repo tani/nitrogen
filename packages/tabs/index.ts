@@ -2,7 +2,7 @@ import type { BrowserWindow, NavigationEntry, Session, WebContentsView } from "e
 import type { Tab } from "@sumi/shared/model.ts";
 import type { Action } from "@sumi/shared/commands.ts";
 import { getDomain } from "tldts";
-import { findBarHeight, sidebarWidth, toolbarHeight } from "@sumi/shared/chrome.ts";
+import { findBarHeight, hasPreview, sidebarWidth, toolbarHeight } from "@sumi/shared/chrome.ts";
 
 export interface ShellWindow extends BrowserWindow {
   current?: LiveTab;
@@ -38,7 +38,7 @@ export function stack(u: string) {
 }
 export function layout(win: ShellWindow, tabs: LiveTab[], active?: LiveTab) {
   active?.wake?.();
-  for (const t of tabs) t.v?.setVisible(t === active && !t.failure && !t.feed?.headlines);
+  for (const t of tabs) t.v?.setVisible(t === active && !t.failure && !hasPreview(t));
   if (active) positionPage(win, active);
 }
 

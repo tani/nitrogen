@@ -15,10 +15,38 @@ import { shareableURL } from "./share.ts";
 // The page reports the HttpOnly cookie the server actually received, independently of the shell.
 let site: string, other: string;
 let offline = false;
+const userscript = `// ==UserScript==
+ // @name 読書モード
+ // @version 1.2
+ // @match http://127.0.0.1/*
+ // @grant GM_addStyle
+ // ==/UserScript==
+document.body.dataset.reader = "enabled";`;
 const server = createServer((req, res) => {
   const path = req.url!;
   if (path === "/offline" && offline) {
     res.destroy();
+    return;
+  }
+  if (path === "/scripts") {
+    res.writeHead(200, { "Content-Type": "text/html" });
+    res.end(`<a id="install" href="/reader.user.js?v=1">Install</a>
+      <a id="external" target="_blank" href="/file.user.js">Install in new tab</a>`);
+    return;
+  }
+  if (path === "/file.user.js") {
+    res.writeHead(200, {
+      "Content-Type": "application/octet-stream",
+      "Content-Disposition": "attachment; filename=reader.user.js",
+    });
+    res.end(userscript);
+    return;
+  }
+  if (path === "/reader.user.js?v=1" || path === "/plain.js" || path === "/invalid.user.js") {
+    res.writeHead(200, { "Content-Type": "application/javascript" });
+    res.end(
+      path === "/invalid.user.js" ? userscript.replace("GM_addStyle", "GM_unknown") : userscript,
+    );
     return;
   }
   if (path === "/magazine") {
@@ -492,6 +520,71 @@ describe("Electron", () => {
     );
     await launch("--disable-sumi-extensions=adblock", `--sumi-chrome-extension=${dir}`);
   }
+
+  test("ユーザースクリプトのリンクから確認し、明示的な操作でだけ無効の状態で追加する", async () => {
+    await launch();
+    const id = await open("/scripts", "work");
+    const install = page.getByRole("button", { name: "インストール", exact: true });
+    const stored = async () =>
+      JSON.parse(await readFile(join(profile, "library.json"), "utf8")).scripts;
+    await clickGuest("install");
+    await install.waitFor();
+    expect(await current(site + "/reader.user.js?v=1", "work")).toBe(id);
+    expect(await page.locator("main pre").textContent()).toBe(userscript);
+    await page.getByRole("heading", { name: "読書モード" }).waitFor();
+    await page.getByText("GM_addStyle", { exact: true }).waitFor();
+    const stale = await win.evaluate((w) => w.current!.scriptPreview!);
+    await page.getByRole("button", { name: "キャンセル", exact: true }).click();
+    await expect.poll(() => win.evaluate((w) => w.current!.v!.getVisible())).toBe(true);
+    expect(await guest("document.querySelector('pre').textContent")).toBe(userscript);
+    await run("back");
+    await current(site + "/scripts", "work");
+    await clickGuest("external");
+    await install.waitFor();
+    const next = await current(site + "/file.user.js", "work");
+    expect(next).not.toBe(id);
+    await run("scriptPreview", stale, "install");
+    expect(await stored()).toEqual([]);
+    await run("show", id);
+    await current(site + "/scripts", "work");
+    await run("show", next);
+    await install.click();
+    await page.getByRole("button", { name: "スクリプトを開く" }).click();
+    expect(await stored()).toEqual([
+      { name: "読書モード", pattern: "http://127.0.0.1/*", code: userscript, enabled: false },
+    ]);
+    await open("/check", "personal");
+    expect(await guest("document.body.dataset.reader")).toBeUndefined();
+    await open("/reader.user.js?v=1", "personal");
+    await page.getByRole("heading", { name: "インストール済みのスクリプト" }).waitFor();
+    expect(await install.count()).toBe(0);
+    await enter(site + "/next");
+    await current(site + "/next", "personal");
+    expect(await win.evaluate((w) => w.current!.v!.getVisible())).toBe(true);
+  });
+
+  test("ユーザースクリプトの対象外ページはそのまま表示し、未対応の権限は保存しない", async () => {
+    await launch("--disable-sumi-extensions=rss");
+    await open("/invalid.user.js", "personal");
+    await page.getByRole("button", { name: "インストール", exact: true }).click();
+    await page.getByRole("alert").filter({ hasText: "GM_unknown" }).waitFor();
+    for (const [path, c] of [
+      ["/plain.js", "personal"],
+      ["/page.user.js", "work"],
+      ["/reader.user.js?v=1", "private"],
+    ] as const) {
+      await open(path, c);
+      expect(await win.evaluate((w) => w.current!.v!.getVisible())).toBe(true);
+    }
+    expect(JSON.parse(await readFile(join(profile, "library.json"), "utf8")).scripts).toEqual([]);
+  });
+
+  test("ユーザースクリプト無効時はインストール画面もコマンドも無効になる", async () => {
+    await launch("--disable-sumi-extensions=userscripts");
+    await open("/reader.user.js?v=1", "personal");
+    expect(await win.evaluate((w) => w.current!.v!.getVisible())).toBe(true);
+    await expect(run("scriptPreview", 1, "install")).rejects.toThrow("Unavailable command");
+  });
 
   test("ローカル MV3 は個人だけ、GM は個人と仕事だけでページ JS から隔離して動く", async () => {
     await localExtension();

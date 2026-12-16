@@ -1,5 +1,5 @@
 import { BrowserWindow, Menu, MenuItem, type MenuItemConstructorOptions } from "electron";
-import { containerNames } from "@sumi/shared/chrome.ts";
+import { containerNames, hasPreview } from "@sumi/shared/chrome.ts";
 import { commands, available, type Action } from "@sumi/shared/commands.ts";
 import type { Extensions } from "@sumi/shared/extensions";
 import type { MenuAction } from "@sumi/shared/model";
@@ -126,12 +126,12 @@ export function updateMenu(win: ShellWindow, books: string[], extensions: Extens
       tab?.video === "pip" ? "ピクチャ・イン・ピクチャを終了" : commands.pip.label;
   }
   if (extensions["find-in-page"]) {
-    command("find").enabled = !!tab && !tab.feed?.headlines;
+    command("find").enabled = !!tab && !hasPreview(tab);
     command("findNext").enabled = !!tab?.find;
     command("findPrevious").enabled = !!tab?.find;
   }
   if (extensions.translate) {
-    command("translate").enabled = !!tab && !tab.feed?.headlines;
+    command("translate").enabled = !!tab && !hasPreview(tab);
     command("translate").checked = !!tab?.translation;
   }
   if (extensions.bookmarks) {

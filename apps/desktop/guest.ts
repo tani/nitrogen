@@ -2,6 +2,14 @@ import { ipcRenderer as i, contextBridge as b } from "electron";
 import { watchVideos } from "./pipGuest.ts";
 import { watchSwipe } from "./swipe.ts";
 import { discover } from "@sumi/rss/discovery.ts";
+import { scriptLink, scriptSource } from "@sumi/scripts/discovery.ts";
+
+if (process.isMainFrame && process.argv.includes("--sumi-userscripts") && scriptLink(location.href))
+  window.addEventListener("pageshow", () => {
+    if (document.contentType !== "text/plain") return;
+    const code = document.querySelector("body > pre")?.textContent;
+    if (scriptSource(code)) i.send("userscript-found", location.href, code);
+  });
 
 if (process.isMainFrame && process.argv.includes("--sumi-swipe"))
   watchSwipe((action) => i.send("history-swipe", action));

@@ -19,7 +19,8 @@ flowchart LR
 - [React シェル](apps/ui/main.tsx) はローカルの UI。アドレス欄の編集中の値や開いているパネルを管理する。操作は [preload](apps/desktop/preload.ts) が公開する `window.host.run` 経由で送る。メイン側は登録済みウィンドウのメインフレームからの要求だけを受け付け、各ウィンドウにそのウィンドウのタブを含む状態を返す。
 - [閲覧ページ](apps/desktop/pages.ts) はシェルとは別の `WebContentsView`。サンドボックスとコンテキスト分離を有効にし、Node.js 統合を無効にする。[ゲスト用 preload](apps/desktop/guest.ts) は必要なときだけ入力・再生の検知や Nostr の限定 API を提供する。シェルの IPC は公開しない。
 - [PiP](apps/desktop/pip.ts) はメインフレームの [動画状態](apps/desktop/pipGuest.ts) だけを受け取り、利用者の操作時に隔離ワールドから Chromium の PiP API を呼ぶ。動画データを転送しない。[共有](apps/desktop/share.ts) はメイン側で表示中の URL またはコンテキストメニューの対象を取得し、明示的な操作でのみ共有メニューを開く。
-- [フィード検出](packages/rss/discovery.ts) はゲストのメインフレームで公開されているリンクと読み込み済みの XML を調べる。追加の通信は行わない。[メイン側](apps/desktop/feeds.ts) は文字コード未指定の RSS・Atom 文書に限り UTF-8 を補う。送信元と URL を検査し、シェルでの明示的な購読操作だけを保存する。確認ページにはタイトルと見出しをテキストとして渡し、元の XML はゲストに残す。
+- [フィード検出](packages/rss/discovery.ts) はゲストのメインフレームで公開されているリンクと読み込み済みの XML を調べる。追加の通信は行わない。[文書のヘッダー処理](apps/desktop/documents.ts) は文字コード未指定の RSS・Atom 文書に UTF-8 を補う。[メイン側](apps/desktop/feeds.ts) は送信元と URL を検査し、シェルでの明示的な購読操作だけを保存する。確認ページにはタイトルと見出しをテキストとして渡し、元の XML はゲストに残す。
+- [ユーザースクリプトの確認](apps/desktop/scriptInstall.ts) は個人・仕事のメインフレームで開いた `.user.js` をテキストとして扱う。メイン側で送信元と URL を検査し、受け取ったコードを文書ごとの番号に紐付ける。確認ページでインストールを選んだときだけ、現在のタブで確認したコードを再取得せずに検証し、無効の状態で保存する。外部依存の取得と実行は有効化まで行わない。
 - [翻訳](packages/translate/index.ts) は隔離ワールドで本文を抽出・置換する。モデル推論は [専用ワーカー](packages/translate/worker.ts) で実行し、閲覧ページにモデルやファイルシステムへのアクセスを与えない。
 
 ## 拡張の3層

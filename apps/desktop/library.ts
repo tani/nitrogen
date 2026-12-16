@@ -3,6 +3,7 @@ import path from "node:path";
 import * as books from "@sumi/bookmarks";
 import * as rss from "@sumi/rss";
 import { activateFeeds } from "./feeds.ts";
+import { activateScriptInstall } from "./scriptInstall.ts";
 import type { Wallet } from "@sumi/nostr";
 import type { Registry } from "@sumi/scripts";
 import type { Context, ExtensionHost } from "./extensions.ts";
@@ -35,6 +36,7 @@ export async function activateLibrary(host: ExtensionHost, ctx: Context) {
     const manager = registry(path.join(app.getPath("userData"), "sumi-script-extensions"), targets);
     scripts = manager;
     await manager.restore(db.scripts, save);
+    activateScriptInstall(host, ctx, manager);
     host.command("dirty", (win, dirty) => {
       win.scriptDirty = dirty;
     });

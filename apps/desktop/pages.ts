@@ -1,6 +1,7 @@
 import { WebContentsView, session, systemPreferences } from "electron";
 import path from "node:path";
 import { url } from "@sumi/shared";
+import { scriptLink } from "@sumi/scripts/discovery.ts";
 import { container, type LiveTab, type ShellWindow } from "@sumi/tabs";
 import * as policy from "@sumi/tabs/policy.ts";
 import type { Extensions } from "@sumi/shared/extensions.ts";
@@ -165,6 +166,8 @@ export default function pages({
     if (enabled["tab-sleep"]) args.push("--sumi-tab-sleep");
     if (enabled.pip) args.push("--sumi-pip");
     if (enabled.rss) args.push("--sumi-rss");
+    const scripts = enabled.userscripts && c !== "private";
+    if (scripts) args.push("--sumi-userscripts");
     const v = new WebContentsView({
       webPreferences: {
         session: s,
@@ -210,6 +213,7 @@ export default function pages({
           setImmediate(() => {
             if (policy.target(tabs, c, link) === reuse) visit(reuse, link);
           });
+        else if (scripts && scriptLink(link)) queueTab(t, link);
       }
       return { action: "deny" };
     });
