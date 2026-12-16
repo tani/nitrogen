@@ -1,8 +1,18 @@
-.link {
+.search {
   display: flex;
-  border-bottom: 1px solid #ddd;
+  position: relative;
+  align-items: center;
+  margin-bottom: 14px;
 }
-.link button:first-child {
-  flex: 1;
-  text-align: left;
+.search svg {
+  position: absolute;
+  left: 10px;
+  color: var(--secondary);
+}
+.search input {
+  padding-left: 33px;
+  border-radius: 18px;
+}
+.links:not(:empty) + .noMatch {
+  display: none;
 }

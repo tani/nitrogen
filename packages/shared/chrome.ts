@@ -1,0 +1,6 @@
+// Electron positions the guest view in DIP; the shell uses the same values in CSS pixels.
+export const sidebarWidth = 248;
+export const toolbarHeight = 64;
+
+export const panelNames = ["ブックマーク", "RSS リーダー", "スクリプト", "Nostr"] as const;
+export const containerNames = { personal: "個人", work: "仕事", private: "一時" } as const;

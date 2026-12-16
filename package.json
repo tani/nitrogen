@@ -12,7 +12,7 @@
     "lint": "vp lint --deny-warnings",
     "format": "vp fmt --write",
     "format:check": "vp fmt --check",
-    "build": "tsc --noEmit && vp build apps/ui --base ./ && node tools/build.ts",
+    "build": "tsc --noEmit && vp build",
     "start": "npm run build && electron .",
     "test": "npm run unit && npm run build && electron . --smoke",
     "unit": "npm test --workspaces --if-present",
@@ -22,8 +22,11 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "esbuild": "^0.28.2",
     "typescript": "^7.0.2",
     "vite-plus": "^1.10.0"
+  },
+  "allowScripts": {
+    "fsevents": false,
+    "onnxruntime-node": false
   }
 }

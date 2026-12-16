@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { CodeJar } from "codejar";
 import { highlight } from "./highlight";
 import { Icon } from "@sumi/shared/Icon";
+import { Switch } from "@sumi/shared/Switch";
 import { run, type Panel, type Script } from "@sumi/shared/model";
 import css from "./Manager.module.css";
 
@@ -40,7 +41,7 @@ export function Manager({ state }: Panel) {
   return (
     <>
       <form
-        className={css.editor}
+        className={`group ${css.editor}`}
         onSubmit={async (e) => {
           e.preventDefault();
           const code = jar.current!.toString();
@@ -56,22 +57,27 @@ export function Manager({ state }: Panel) {
         }}
       >
         <div className={css.fields}>
-          <input
-            placeholder="名前（@name があれば省略可）"
-            aria-label="名前"
-            value={draft.name}
-            onChange={(e) => set({ ...draft, name: e.target.value })}
-          />
-          <input
-            aria-label="URL パターン"
-            value={draft.pattern}
-            onChange={(e) => set({ ...draft, pattern: e.target.value })}
-          />
+          <label>
+            名前
+            <input
+              placeholder="名前（@name があれば省略可）"
+              aria-label="名前"
+              value={draft.name}
+              onChange={(e) => set({ ...draft, name: e.target.value })}
+            />
+          </label>
+          <label>
+            URL パターン
+            <input
+              aria-label="URL パターン"
+              value={draft.pattern}
+              onChange={(e) => set({ ...draft, pattern: e.target.value })}
+            />
+          </label>
         </div>
         <div className={css.frame}>
           <div className={css.language}>
-            <Icon name="code" />
-            　JavaScript
+            <Icon name="code" size={16} /> JavaScript
           </div>
           <div
             role="textbox"
@@ -82,15 +88,13 @@ export function Manager({ state }: Panel) {
           />
         </div>
         <div className={css.actions}>
-          <button>
-            <Icon name="save" />　{original ? "変更を保存" : "無効の状態で追加"}
-          </button>
+          <span role="status">{message}</span>
           {original && (
-            <button type="button" onClick={() => load()}>
+            <button className="secondary" type="button" onClick={() => load()}>
               キャンセル
             </button>
           )}
-          {message}
+          <button className="action">{original ? "変更を保存" : "無効の状態で追加"}</button>
         </div>
       </form>
       <p>
@@ -98,13 +102,19 @@ export function Manager({ state }: Panel) {
         欄より優先します。保存後に対象とコードを確認し、有効化してページを再読み込みしてください。
       </p>
       {state.scripts.map((a, i) => (
-        <div key={i} className={css.script}>
-          <button onClick={() => load(a)}>
-            <Icon name={a.enabled ? "toggle_on" : "toggle_off"} />　{a.name} · {a.pattern}
+        <div key={i} className="row">
+          <button title={a.pattern} onClick={() => load(a)}>
+            <Icon name="code" />
+            <span>
+              {a.name}
+              <small>{a.pattern}</small>
+            </span>
           </button>
-          <button onClick={() => run("toggle", i).catch((e) => note(String(e)))}>
-            {a.enabled ? "停止" : "有効化"}
-          </button>
+          <Switch
+            label={`${a.name} を有効化`}
+            checked={a.enabled}
+            onChange={() => run("toggle", i).catch((e) => note(String(e)))}
+          />
           <button aria-label="削除" onClick={() => run("remove", "scripts", i)}>
             <Icon name="delete" />
           </button>

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { nativeTheme } from "electron";
 import type { LiveTab } from "@sumi/tabs";
 import type { SmokeContext } from "../smoke.ts";
 
@@ -12,6 +13,27 @@ export async function editor({ js, pause, db }: SmokeContext) {
       `new Set(Array.from(document.querySelectorAll('[role=textbox] span'),s=>getComputedStyle(s).color)).size>=3`,
     ),
   );
+  const previous = nativeTheme.themeSource;
+  try {
+    for (const mode of ["light", "dark"] as const) {
+      nativeTheme.themeSource = mode;
+      await pause();
+      assert.equal(
+        await js(
+          `getComputedStyle(document.querySelector('[role=textbox]').parentElement).backgroundColor`,
+        ),
+        mode === "dark" ? "rgb(36, 41, 46)" : "rgb(255, 255, 255)",
+      );
+      assert.equal(
+        await js(
+          `getComputedStyle([...document.querySelectorAll('[role=textbox] span')].find(s => s.textContent === 'const')).color`,
+        ),
+        mode === "dark" ? "rgb(249, 117, 131)" : "rgb(215, 58, 73)",
+      );
+    }
+  } finally {
+    nativeTheme.themeSource = previous;
+  }
   assert(await js('document.querySelectorAll("nav svg path").length>=4'));
   await js(
     `host.run('script',{name:'test',pattern:'https://example.net/*',code:'const old = 0;'})`,

@@ -1,18 +1,22 @@
-import { createHighlighterCoreSync } from "@shikijs/core";
+import { codeToTokensWithThemes, createShikiPrimitive } from "@shikijs/primitive";
 import { createJavaScriptRegexEngine } from "@shikijs/engine-javascript";
 import javascript from "@shikijs/langs/javascript";
-import theme from "@shikijs/themes/github-dark";
+import light from "@shikijs/themes/github-light";
+import dark from "@shikijs/themes/github-dark";
 
-const highlighter = createHighlighterCoreSync({
+const highlighter = createShikiPrimitive({
   engine: createJavaScriptRegexEngine(),
   langs: [javascript],
-  themes: [theme],
+  themes: [light, dark],
 });
 
 // CodeJar counts offsets in text nodes. Keep literal newlines and never parse user code as HTML.
 export function highlight(node: HTMLElement) {
   const source = node.textContent ?? "";
-  const { tokens } = highlighter.codeToTokens(source, { lang: "javascript", theme: "github-dark" });
+  const tokens = codeToTokensWithThemes(highlighter, source, {
+    lang: "javascript",
+    themes: { light: "github-light", dark: "github-dark" },
+  });
   const fragment = document.createDocumentFragment();
   let offset = 0;
   for (const line of tokens) {
@@ -20,7 +24,8 @@ export function highlight(node: HTMLElement) {
       if (offset < token.offset) fragment.append(source.slice(offset, token.offset));
       const span = document.createElement("span");
       span.textContent = token.content;
-      if (token.color) span.style.color = token.color;
+      const { light, dark } = token.variants;
+      span.style.color = `light-dark(${light.color ?? "currentColor"}, ${dark.color ?? "currentColor"})`;
       fragment.append(span);
       offset = token.offset + token.content.length;
     }

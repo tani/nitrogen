@@ -43,7 +43,8 @@ export default function windowGroup(tabs: LiveTab[]) {
   function register(win: ShellWindow, notify: () => void) {
     windows.add(win);
     win.on("resize", () => layout(win, local(win), win.current));
-    win.on("close", () => {
+    win.on("close", (event) => {
+      if (event.defaultPrevented) return;
       const dest = [...windows].find((other) => other !== win);
       if (!dest) return;
       for (const t of local(win)) if (t.protected || t.persistent) move(t, dest);

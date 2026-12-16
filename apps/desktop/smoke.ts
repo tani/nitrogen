@@ -48,6 +48,11 @@ async function shell(js: SmokeContext["js"]) {
       "document.querySelector('header canvas').width > 0 && document.activeElement.matches('#address input')",
     ),
   );
+  for (const checked of [false, true]) {
+    await js("document.querySelector('footer [role=switch]').click()");
+    await pause();
+    assert.equal(await js("document.querySelector('footer [role=switch]').checked"), checked);
+  }
   await js("document.querySelector('nav button').click()");
   await js("new Promise(resolve => requestAnimationFrame(()=>resolve(true)))");
   assert(
@@ -123,6 +128,15 @@ async function testPages(ctx: SmokeContext) {
     await scripts.verify(ctx, a, b);
     if (process.env.SUMI_TEST_TRANSLATE === "1") await translation(js, b);
     await tabChecks.favicon(ctx, a, b);
+    assert(b.v);
+    const bounds = b.v.getBounds();
+    await js(`document.querySelector('[aria-label="サイドバーを隠す"]').click()`);
+    await pause();
+    assert.equal(b.v.getBounds().x, 0);
+    assert.equal(b.v.getBounds().width, ctx.win.getContentSize()[0]);
+    await js(`document.querySelector('[aria-label="サイドバーを表示"]').click()`);
+    await pause();
+    assert.deepEqual(b.v.getBounds(), bounds);
     await scripts.verifyAfterReload(ctx, a);
     return [a, b] as const;
   } finally {

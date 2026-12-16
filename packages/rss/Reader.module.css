@@ -1,16 +1,16 @@
-.feed {
-  display: flex;
-  border-bottom: 1px solid #dde2df;
-}
-.feed button:first-child {
-  flex: 1;
-  text-align: left;
+.feed[aria-current="true"] {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 .items {
   display: grid;
-  margin-top: 20px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
 }
 .items button {
+  justify-content: flex-start;
   text-align: left;
   white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 10px;
+  color: var(--link);
 }

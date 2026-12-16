@@ -1,10 +1,13 @@
 import type { BrowserWindow, NavigationEntry, Session, WebContentsView } from "electron";
 import type { Tab } from "@sumi/shared/model.ts";
 import { getDomain } from "tldts";
+import { sidebarWidth, toolbarHeight } from "@sumi/shared/chrome.ts";
 
 export interface ShellWindow extends BrowserWindow {
   current?: LiveTab;
   scriptDirty?: boolean;
+  sidebarHidden?: boolean;
+  selectedContainer?: Tab["c"];
 }
 
 export interface LiveTab extends Omit<Tab, "group" | "sleeping"> {
@@ -26,11 +29,12 @@ export function layout(win: ShellWindow, tabs: LiveTab[], active?: LiveTab) {
   for (const t of tabs) t.v?.setVisible(t === active);
   if (active) {
     const [width, height] = win.getContentSize();
+    const x = win.sidebarHidden ? 0 : sidebarWidth;
     active.v!.setBounds({
-      x: 248,
-      y: 64,
-      width: width - 248,
-      height: height - 64,
+      x,
+      y: toolbarHeight,
+      width: width - x,
+      height: height - toolbarHeight,
     });
   }
 }

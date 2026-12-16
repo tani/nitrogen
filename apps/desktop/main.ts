@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, Menu, dialog, session } from "electron";
+import { app, BrowserWindow, ipcMain, Menu, dialog, session, systemPreferences } from "electron";
 import fs from "node:fs";
 import path from "node:path";
 import { tmpdir } from "node:os";
@@ -18,6 +18,7 @@ import runBench from "../../tools/bench.ts";
 import runSmoke from "./smoke.ts";
 import type { Library } from "./types.ts";
 import { showTabMenu } from "./tabMenu.ts";
+import { installMenu, updateMenu } from "./menu.ts";
 import type { Flag } from "@sumi/shared/model";
 const bench = process.argv.includes("--bench");
 const smoke = bench || process.argv.includes("--smoke");
@@ -56,6 +57,8 @@ function send() {
 }
 function sendTo(win: ShellWindow) {
   if (win.isDestroyed()) return;
+  if (process.platform === "darwin") updateMenu(win, db.books);
+  const history = win.current?.v?.webContents.navigationHistory;
   win.webContents.send("state", {
     books: db.books,
     feeds: db.feeds,
@@ -65,6 +68,9 @@ function sendTo(win: ShellWindow) {
     mode,
     shield: pages.shield,
     windowCount: group.windows.size,
+    sidebarHidden: !!win.sidebarHidden,
+    canGoBack: history?.canGoBack() ?? false,
+    canGoForward: history?.canGoForward() ?? false,
     active: win.current?.id,
     tabs: group
       .local(win)
@@ -163,6 +169,13 @@ ipcMain.handle("run", async (e, op, x, y) => {
     case "dirty":
       win.scriptDirty = !!x;
       return;
+    case "container":
+      win.selectedContainer = x;
+      updateMenu(win, db.books);
+      return;
+    case "sidebar":
+      win.sidebarHidden = !win.sidebarHidden;
+      break;
     case "window":
       await newWindow();
       break;
@@ -325,6 +338,12 @@ async function newWindow() {
     height: 810,
     minWidth: 850,
     minHeight: 550,
+    ...(process.platform === "darwin" && {
+      titleBarStyle: "hiddenInset" as const,
+      trafficLightPosition: { x: 23, y: 24 },
+      vibrancy: "sidebar" as const,
+      backgroundColor: "#00000000",
+    }),
     webPreferences: {
       preload: path.join(import.meta.dirname, "preload.js"),
       spellcheck: false,
@@ -334,6 +353,29 @@ async function newWindow() {
   });
   win.webContents.on("will-navigate", (e) => e.preventDefault());
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  if (process.platform === "darwin") {
+    const appearance = () => {
+      win.webContents.send("appearance", win.isFocused(), systemPreferences.getAccentColor());
+      updateMenu(win, db.books);
+    };
+    win.on("focus", appearance);
+    win.on("blur", appearance);
+    win.webContents.on("did-finish-load", appearance);
+  }
+  win.on("close", (event) => {
+    if (
+      win.scriptDirty &&
+      dialog.showMessageBoxSync(win, {
+        type: "warning",
+        message: "スクリプトの変更を破棄しますか？",
+        detail: "このウィンドウを閉じると、保存していない変更は失われます。",
+        buttons: ["キャンセル", "変更を破棄"],
+        defaultId: 0,
+        cancelId: 0,
+      }) !== 1
+    )
+      event.preventDefault();
+  });
   group.register(win, send);
   try {
     await win.loadFile(path.join(import.meta.dirname, "../apps/ui/dist/index.html"));
@@ -348,7 +390,8 @@ app.on("window-all-closed", () => app.quit());
 if (!smoke && !app.requestSingleInstanceLock()) app.quit();
 else
   app.whenReady().then(async () => {
-    Menu.setApplicationMenu(null);
+    if (process.platform === "darwin") installMenu(newWindow);
+    else Menu.setApplicationMenu(null);
     scripts = registry(path.join(app.getPath("userData"), "sumi-script-extensions"), session);
     await scripts.restore(db.scripts, save);
     app.on("second-instance", () => newWindow());

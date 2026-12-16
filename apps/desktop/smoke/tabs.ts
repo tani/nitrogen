@@ -48,7 +48,10 @@ export async function contextMenu({ js, pause }: SmokeContext, a: LiveTab) {
   chooseItem(a, "sleepEnabled");
   await pause();
   assert.equal(a.sleepEnabled, false);
-  assert.equal(await js(`document.querySelectorAll('aside [type=checkbox]').length`), 0);
+  assert.equal(
+    await js(`document.querySelectorAll('aside [type=checkbox]:not([role=switch])').length`),
+    0,
+  );
   console.log("Favicon and context menu OK");
 }
 

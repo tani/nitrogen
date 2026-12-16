@@ -130,7 +130,7 @@ export default function pages({ tabs, group, send, sendTo, saveTabs }: PageConte
     });
     favicon.watch(t, () => sendTo(t.owner));
     win.contentView.addChildView(v);
-    wc.setIgnoreMenuShortcuts(true);
+    if (process.platform !== "darwin") wc.setIgnoreMenuShortcuts(true);
     wc.setWindowOpenHandler(({ url: link, postBody }) => {
       if (!postBody && /^https?:\/\//i.test(link)) {
         const reuse = policy.target(tabs, c, link);

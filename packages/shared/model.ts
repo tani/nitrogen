@@ -1,3 +1,5 @@
+import type { panelNames, containerNames } from "./chrome.ts";
+
 export type Flag = "locked" | "protected" | "persistent" | "recycle" | "sleepEnabled";
 export interface Tab extends Record<Flag, boolean> {
   translation?: string;
@@ -8,7 +10,7 @@ export interface Tab extends Record<Flag, boolean> {
   title: string;
   group: string;
   u: string;
-  c: "personal" | "work" | "private";
+  c: keyof typeof containerNames;
 }
 export interface Script {
   name: string;
@@ -16,7 +18,22 @@ export interface Script {
   code: string;
   enabled: boolean;
 }
+export type MenuAction =
+  | "address"
+  | "newTab"
+  | "closeTab"
+  | "reload"
+  | "book"
+  | "sidebar"
+  | "translate"
+  | "back"
+  | "forward"
+  | Tab["c"]
+  | (typeof panelNames)[number];
 export interface State {
+  sidebarHidden: boolean;
+  canGoBack: boolean;
+  canGoForward: boolean;
   windowCount: number;
   tabs: Tab[];
   active?: number;
@@ -33,7 +50,8 @@ type Command =
   | ["rest"]
   | ["favicon", number, number]
   | ["dirty", boolean]
-  | ["window" | "merge" | "init"]
+  | ["container", Tab["c"]]
+  | ["window" | "merge" | "init" | "sidebar"]
   | ["detach", number]
   | ["tabMenu", number, { x: number; y: number }]
   | ["policy", number, Flag | "app"]
@@ -47,6 +65,8 @@ type Command =
 declare global {
   interface Window {
     host: {
+      mac: boolean;
+      menu: (f: (action: MenuAction) => void) => void;
       run: (...args: Command) => Promise<string | undefined>;
       listen: (f: (s: State) => void) => void;
       count: (f: (n: number) => void) => void;

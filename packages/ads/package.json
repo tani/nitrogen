@@ -8,7 +8,6 @@
     "test": "node test.ts"
   },
   "dependencies": {
-    "@ghostery/adblocker-electron": "^2.20.3",
-    "@sumi/shared": "*"
+    "@ghostery/adblocker-electron": "^2.20.3"
   }
 }

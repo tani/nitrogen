@@ -1,12 +1,35 @@
-.pub {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+.secret {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
 }
+.secret input {
+  padding-right: 36px;
+}
+.secret button {
+  position: absolute;
+  right: 4px;
+  color: var(--secondary);
+}
+.pub,
 .sync {
   display: flex;
-  gap: 8px;
-  margin-top: 16px;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 14px;
 }
-.sync button {
-  background: #c3e69e;
+.pub span,
+.sync span {
+  flex: 1;
+  color: var(--secondary);
+  overflow-wrap: anywhere;
+}
+.pub span {
+  text-align: right;
+  font:
+    12px ui-monospace,
+    monospace;
 }

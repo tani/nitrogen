@@ -1,0 +1,39 @@
+input.track {
+  appearance: none;
+  margin: 0;
+  width: 32px;
+  height: 28px;
+  border: solid transparent;
+  border-width: 4px 0;
+  border-radius: 20px;
+  background-color: var(--switch-off);
+  background-clip: padding-box;
+  padding: 2px;
+  flex: none;
+  display: block;
+  transition: background-color 160ms;
+}
+.track:checked {
+  background-color: var(--accent);
+}
+.track::before {
+  content: "";
+  display: block;
+  width: 16px;
+  height: 16px;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px #0003;
+  transition: transform 160ms;
+}
+.track:checked::before {
+  transform: translateX(12px);
+}
+@media (forced-colors: active) {
+  input.track {
+    appearance: auto;
+  }
+  .track::before {
+    content: none;
+  }
+}

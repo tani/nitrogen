@@ -19,9 +19,11 @@ function parse(xml: string, url: string) {
 export function Reader({ state, launch }: Panel) {
   const [articles, set] = useState<ReturnType<typeof parse>>([]),
     [status, note] = useState(""),
+    [source, setSource] = useState(""),
     request = useRef(0);
   async function read(url: string) {
     const id = ++request.current;
+    setSource(url);
     note("読み込み中…");
     set([]);
     try {
@@ -37,34 +39,57 @@ export function Reader({ state, launch }: Panel) {
   return (
     <>
       <form
+        className="group"
         onSubmit={async (e) => {
           e.preventDefault();
           const f = e.currentTarget;
           const raw = String(new FormData(f).get("url")).trim();
           await run("feed", raw);
           f.reset();
-          read(raw.includes("://") ? raw : "https://" + raw);
+          read(new URL(raw.includes("://") ? raw : "https://" + raw).href);
         }}
       >
-        <input required name="url" placeholder="RSS / Atom の URL" />
-        <button>購読</button>
+        <Icon name="rss" />
+        <input aria-label="フィードの URL" required name="url" placeholder="RSS / Atom の URL" />
+        <button className="action">購読</button>
       </form>
+      {!state.feeds.length && (
+        <div className="empty">
+          <Icon name="rss" size={44} />
+          <h3>購読中のフィードはありません</h3>
+          <p>フィードの URL を入力して「購読」を押してください。</p>
+        </div>
+      )}
+      {!!state.feeds.length && <h3>購読中</h3>}
       {state.feeds.map((u, i) => (
-        <div key={u} className={css.feed}>
-          <button onClick={() => read(u)}>{u}</button>
+        <div key={u} className="row">
+          <button
+            className={css.feed}
+            aria-current={u === source}
+            title={u}
+            onClick={() => read(u)}
+          >
+            <Icon name="rss" size={16} />
+            <span>{u}</span>
+          </button>
           <button aria-label="削除" onClick={() => run("remove", "feeds", i)}>
             <Icon name="close" size={17} />
           </button>
         </div>
       ))}
-      <div id="items" className={css.items}>
-        {status}
-        {articles.map((a, i) => (
-          <button key={i} onClick={() => launch(a.url)}>
-            {a.title}
-          </button>
-        ))}
-      </div>
+      {state.feeds.includes(source) && (
+        <>
+          <h3>記事</h3>
+          <div id="items" className={css.items}>
+            {status && <span role="status">{status}</span>}
+            {articles.map((a, i) => (
+              <button key={i} title={a.url} onClick={() => launch(a.url)}>
+                {a.title}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
     </>
   );
 }
