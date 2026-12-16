@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { copyFile } from "node:fs/promises";
+import { cp } from "node:fs/promises";
 import { defineConfig } from "vite-plus";
 
 const outDir = resolve("dist");
@@ -25,13 +25,18 @@ function preload(name: "preload" | "guest") {
 export default defineConfig({
   root: "apps/ui",
   base: "./",
+  test: {
+    root: resolve("."),
+    include: ["apps/desktop/**/*.test.ts"],
+    testTimeout: 15_000,
+  },
   builder: {
     async buildApp({ build, environments }) {
       await build(environments.client);
       await build(environments.desktop);
       await build(environments.preload);
       await build(environments.guest);
-      await copyFile("apps/desktop/scrollbars.css", resolve(outDir, "scrollbars.css"));
+      await cp("apps/desktop/content", resolve(outDir, "content"), { recursive: true });
     },
   },
   environments: {

@@ -3,6 +3,17 @@ import { layout, type LiveTab, type ShellWindow } from "@sumi/tabs";
 export default function windowGroup(tabs: LiveTab[]) {
   const windows = new Set<ShellWindow>();
   const local = (win: ShellWindow) => tabs.filter((t) => t.owner === win);
+  let order = 0;
+  function select(win: ShellWindow, tab?: LiveTab) {
+    win.current = tab;
+    if (tab) tab.lastActive = ++order;
+  }
+  function recent(win: ShellWindow) {
+    let last: LiveTab | undefined;
+    for (const t of tabs)
+      if (t.owner === win && (!last || t.lastActive > last.lastActive)) last = t;
+    return last;
+  }
   function move(t: LiveTab, dest: ShellWindow) {
     const src = t.owner;
     if (src === dest) return;
@@ -20,16 +31,17 @@ export default function windowGroup(tabs: LiveTab[]) {
       throw err;
     }
     t.owner = dest;
-    if (src.current === t) src.current = local(src).at(-1);
+    if (src.current === t) select(src, recent(src));
   }
   function merge(dest: ShellWindow) {
     for (const src of windows) {
       if (src === dest) continue;
       dest.current ??= src.current;
+      src.current = undefined;
       for (const t of local(src)) move(t, dest);
       src.destroy();
     }
-    dest.current ??= local(dest)[0];
+    select(dest, dest.current ?? recent(dest));
     focus(dest);
   }
   function focus(win: ShellWindow) {
@@ -59,5 +71,5 @@ export default function windowGroup(tabs: LiveTab[]) {
       notify();
     });
   }
-  return { windows, local, move, merge, focus, arrange, register };
+  return { windows, local, select, recent, move, merge, focus, arrange, register };
 }

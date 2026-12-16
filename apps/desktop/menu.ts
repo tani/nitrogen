@@ -1,7 +1,10 @@
 import { BrowserWindow, Menu, type MenuItemConstructorOptions } from "electron";
 import { containerNames, panelNames } from "@sumi/shared/chrome.ts";
+import type { Extensions } from "@sumi/shared/extensions";
 import type { MenuAction } from "@sumi/shared/model";
 import type { ShellWindow } from "@sumi/tabs";
+
+const containerKeys = Object.keys(containerNames) as (keyof typeof containerNames)[];
 
 function item(action: MenuAction, label: string, accelerator?: string): MenuItemConstructorOptions {
   return {
@@ -16,7 +19,30 @@ function item(action: MenuAction, label: string, accelerator?: string): MenuItem
   };
 }
 
-export function installMenu(newWindow: () => Promise<BrowserWindow>) {
+export function installMenu(newWindow: () => Promise<BrowserWindow>, extensions: Extensions) {
+  const panels = (Object.keys(panelNames) as (keyof typeof panelNames)[])
+    .filter((id) => extensions[id])
+    .map((id) => item(panelNames[id], panelNames[id]));
+  const navigation: MenuItemConstructorOptions[] = [
+    item("back", "戻る", "Cmd+["),
+    item("forward", "進む", "Cmd+]"),
+    item("address", "アドレスバーを選択", "Cmd+L"),
+  ];
+  if (extensions.containers) {
+    navigation.push({
+      label: "コンテナ",
+      submenu: containerKeys.map((key) => ({
+        ...item(key, containerNames[key]),
+        type: "radio" as const,
+      })),
+    });
+  }
+  if (extensions.bookmarks) {
+    navigation.push(
+      { type: "separator" },
+      { ...item("book", "ブックマークを切り替える", "Cmd+D"), type: "checkbox" },
+    );
+  }
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
       { role: "appMenu" },
@@ -35,53 +61,48 @@ export function installMenu(newWindow: () => Promise<BrowserWindow>) {
         label: "表示",
         submenu: [
           item("sidebar", "サイドバーを隠す", "Cmd+Ctrl+S"),
-          ...panelNames.map((name) => item(name, name)),
+          ...panels,
           { type: "separator" },
           item("reload", "ページを再読み込み", "Cmd+R"),
-          { ...item("translate", "ページ翻訳"), type: "checkbox" },
+          ...(extensions.translate
+            ? [{ ...item("translate", "ページ翻訳"), type: "checkbox" as const }]
+            : []),
           { type: "separator" },
           { role: "togglefullscreen" },
         ],
       },
-      {
-        label: "移動",
-        submenu: [
-          item("back", "戻る", "Cmd+["),
-          item("forward", "進む", "Cmd+]"),
-          item("address", "アドレスバーを選択", "Cmd+L"),
-          {
-            label: "コンテナ",
-            submenu: (Object.keys(containerNames) as (keyof typeof containerNames)[]).map(
-              (key) => ({
-                ...item(key, containerNames[key]),
-                type: "radio" as const,
-              }),
-            ),
-          },
-          { type: "separator" },
-          { ...item("book", "ブックマークを切り替える", "Cmd+D"), type: "checkbox" },
-        ],
-      },
+      { label: "移動", submenu: navigation },
       { role: "windowMenu" },
     ]),
   );
 }
 
 // macOS shares one application menu between all windows.
-export function updateMenu(win: ShellWindow, books: string[]) {
+export function updateMenu(win: ShellWindow, books: string[], extensions: Extensions) {
   const menu = Menu.getApplicationMenu();
-  if (!menu || !win.isFocused()) return;
+  // A single window owns the menu even before macOS delivers its first focus event.
+  if (!menu || (!win.isFocused() && BrowserWindow.getAllWindows().length !== 1)) return;
   const tab = win.current;
   const history = tab?.v?.webContents.navigationHistory;
   const command = (id: MenuAction) => menu.getMenuItemById(id)!;
   command("sidebar").label = win.sidebarHidden ? "サイドバーを表示" : "サイドバーを隠す";
-  command("closeTab").enabled = !tab?.protected;
+  command("closeTab").enabled = !extensions["tab-policies"] || !tab?.protected;
   command("back").enabled = history?.canGoBack() ?? false;
   command("forward").enabled = history?.canGoForward() ?? false;
   command("reload").enabled = !!tab;
-  command("translate").enabled = !!tab;
-  command("translate").checked = !!tab?.translation;
-  command("book").enabled = !!tab;
-  command("book").checked = !!tab && books.includes(tab.u);
-  command(win.selectedContainer ?? "personal").checked = true;
+  if (extensions.translate) {
+    command("translate").enabled = !!tab;
+    command("translate").checked = !!tab?.translation;
+  }
+  if (extensions.bookmarks) {
+    command("book").enabled = !!tab;
+    command("book").checked = !!tab && books.includes(tab.u);
+  }
+  if (!extensions.containers) return;
+  const selected = tab?.c ?? win.selectedContainer ?? "personal";
+  for (const key of containerKeys) {
+    const label = containerNames[key] + (tab && key !== selected ? "で開く" : "");
+    if (command(key).label !== label) command(key).label = label;
+  }
+  command(selected).checked = true;
 }

@@ -8,7 +8,10 @@ i.on("appearance", (_, active: boolean, rgba: string) => {
   root.style.setProperty("--system-tint", `#${rgba}`);
 });
 
+const prefix = "--sumi-features=";
+const config = process.argv.findLast((arg) => arg.startsWith(prefix))!;
 b.exposeInMainWorld("host", {
+  extensions: JSON.parse(config.slice(prefix.length)),
   mac: process.platform === "darwin",
   menu: (f) => i.on("menu", (_, action) => f(action)),
   count: (f) => i.on("count", (_, n) => f(n)),

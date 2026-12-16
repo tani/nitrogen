@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import { ElectronBlocker } from "@ghostery/adblocker-electron";
-import type { OnBeforeRequestListenerDetails, Session } from "electron";
 
 export let engine = ElectronBlocker.parse(
   [
@@ -44,22 +43,4 @@ export async function update(cache: string, ready: () => void) {
   } catch (e) {
     console.warn(e instanceof Error ? e.message : e);
   }
-}
-
-export function attach(
-  s: Session,
-  enabled: () => boolean,
-  count: () => void,
-  permit: (details: OnBeforeRequestListenerDetails) => boolean = () => true,
-) {
-  s.webRequest.onBeforeRequest({ urls: ["<all_urls>"] }, (d, cb) => {
-    if (d.resourceType === "mainFrame" && !permit(d)) return cb({ cancel: true });
-    if (!enabled()) return cb({});
-    engine.onBeforeRequest(d, (r) => {
-      if (r.cancel || r.redirectURL) {
-        count();
-      }
-      cb(r);
-    });
-  });
 }

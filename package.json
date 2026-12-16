@@ -14,7 +14,8 @@
     "format:check": "vp fmt --check",
     "build": "tsc --noEmit && vp build",
     "start": "npm run build && electron .",
-    "test": "npm run unit && npm run build && electron . --smoke",
+    "test": "npm run unit && npm run test:scenarios && electron . --smoke",
+    "test:scenarios": "npm run build && vp test run",
     "unit": "npm test --workspaces --if-present",
     "linux": "npm run build && node tools/linux.ts"
   },
@@ -22,6 +23,7 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "playwright-core": "^1.66.0",
     "typescript": "^7.0.2",
     "vite-plus": "^1.10.0"
   },

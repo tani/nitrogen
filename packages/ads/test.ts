@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { Request } from "@ghostery/adblocker-electron";
-import { attach, engine } from "./index.ts";
+import { engine } from "./index.ts";
 
 assert(
   engine.match(
@@ -11,4 +11,3 @@ assert(
     }),
   ).match,
 );
-assert.equal(typeof attach, "function");

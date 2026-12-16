@@ -1,4 +1,5 @@
 import type { panelNames, containerNames } from "./chrome.ts";
+import type { Extensions } from "./extensions.ts";
 
 export type Flag = "locked" | "protected" | "persistent" | "recycle" | "sleepEnabled";
 export interface Tab extends Record<Flag, boolean> {
@@ -29,7 +30,7 @@ export type MenuAction =
   | "back"
   | "forward"
   | Tab["c"]
-  | (typeof panelNames)[number];
+  | (typeof panelNames)[keyof typeof panelNames];
 export interface State {
   sidebarHidden: boolean;
   canGoBack: boolean;
@@ -56,7 +57,7 @@ type Command =
   | ["tabMenu", number, { x: number; y: number }]
   | ["policy", number, Flag | "app"]
   | ["new" | "go", string, string]
-  | ["show", number | null]
+  | ["show", number | "recent" | null]
   | ["toggle" | "close", number]
   | ["remove", "feeds" | "books" | "scripts", number]
   | ["script", Omit<Script, "enabled">, Script?]
@@ -65,6 +66,7 @@ type Command =
 declare global {
   interface Window {
     host: {
+      extensions: Extensions;
       mac: boolean;
       menu: (f: (action: MenuAction) => void) => void;
       run: (...args: Command) => Promise<string | undefined>;

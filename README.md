@@ -26,6 +26,23 @@ Linux 配布版の Electron ロケールは ja、en-US、en-GB です。Linux �
 - [ウィンドウ設定](https://github.com/microsoft/vscode/blob/main/src/vs/platform/windows/electron-main/windows.ts) と [コードキャッシュ](https://github.com/microsoft/vscode/blob/main/src/vs/platform/windows/electron-main/windowImpl.ts) を参考に、内蔵 UI だけスペルチェックを無効化し、V8 の bypassHeatCheck を指定しました。キャッシュはディスクを使います。閲覧ページには適用しません。
 - [配布処理](https://github.com/microsoft/vscode/blob/main/build/gulpfile.vscode.ts) を参考に、開発用依存関係と不要なソースマップを除外しています。
 
+## 拡張機能と権限
+
+ウィンドウ、タブの表示と移動、セッションの分離、HTTP(S) の検査、IPC の送信元確認は本体が担当します。機能を追加するときは、ページ上で完結するものにブラウザ全体の操作権限を渡さないようにします。
+
+| 種類               | 担当と制限                                                                                                                                                       |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 組み込み拡張       | 同梱コードのみ。タブの方針・休止、コンテナ選択、ブックマーク、RSS、Nostr、広告通信遮断、ローカル翻訳、スクリプト管理など、ブラウザの表示・保存・通信に関わる機能 |
+| Chrome 拡張        | スクロールバーと広告枠の非表示は JavaScript も追加権限も使わない Manifest V3 の CSS。外部拡張は明示指定したローカルのコンテンツスクリプトのみ                    |
+| ユーザースクリプト | サイトごとの加工や自動化。個人・仕事の隔離ワールドで実行し、GM API は `@grant` で選択。ブラウザ本体のコマンドは利用不可                                          |
+
+一時コンテナでは拡張を読み込まず、同梱の固定 CSS だけを適用します。外部拡張とユーザースクリプトは対象サイトの本文や入力内容を読み書きできるので、信頼できるものだけを使用してください。
+
+- `npm start -- --disable-sumi-extensions` ですべての拡張を停止して起動。個人セッションで URL を直接開けます。新しいプロファイルにはなりません。
+- `npm start -- --disable-sumi-extensions=rss,nostr,ad-hiding` のように指定すると、選んだ機能だけを停止します。再起動時に指定を外せば元に戻ります。
+- 指定できる名前は `containers`、`tab-policies`、`tab-sleep`、`tab-stacks`、`favicon`、`new-tab`、`search`、`bookmarks`、`rss`、`userscripts`、`nostr`、`translate`、`adblock`、`scrollbars`、`ad-hiding`、`chrome-extensions`。広告通信遮断を無効にすると広告枠の非表示も停止します。Nostr の同期にはブックマークとユーザースクリプトの両方が必要です。
+- `npm start -- --sumi-chrome-extension=/絶対パス/展開済みディレクトリ` で起動時に1件、個人コンテナだけに読み込みます。`manifest_version: 3`、`name`、`version`、任意の `description`、`content_scripts` に限定。HTTP(S) の `matches` と隔離ワールドの JS・CSS のみ対応し、追加権限、バックグラウンド処理、MAIN ワールド、ストアからのインストールには対応しません。
+
 ## 開発
 
 Node.js 24 と npm 11.19 以降を使います。ルートで npm ci、続いて npm start。初回は Electron と依存ライブラリをダウンロードします。vite-plus はローカル依存です。グローバルインストールは不要です。
@@ -49,6 +66,7 @@ npm workspaces で次の単位に分割しています。アプリ、テスト�
 - `npm run lint` で静的解析、`npm run format` で一括整形、`npm run format:check` で変更せず整形状態を確認
 - npm run build で全体の型検査後、Vite+ で UI、Electron 本体、翻訳ワーカー、プリロードをビルド
 - npm run unit で機能別テスト。単独では npm test -w @sumi/rss など
+- npm run test:scenarios でビルド後に Vite+ の Vitest から実際の Electron を起動し、一時プロファイルでコンテナタブを検証
 - npm test で全テスト。ディスプレイのない Linux では npm test -- --ozone-platform=headless --disable-gpu
 - npm run linux で Linux の実行用ディレクトリ release/Sumi-linux を再生成。生成先は毎回置換されます。
 
@@ -75,7 +93,8 @@ Web ページは再読み込みしません。各ウィンドウの内蔵設定�
 
 ### 基本操作
 
-- 新しいタブをクリックし、検索欄の右側でコンテナを選択し、URL または検索語を入力。検索先は DuckDuckGo。コンテナを切り替えて移動すると別タブになります。左のドメイン名で折り畳み。個人と仕事は永続化、一時は全一時タブで終了まで共有。ブックマークと RSS は全体で共有。
+- 新しいタブをクリックし、検索欄の右側でコンテナを選択し、URL または検索語を入力。検索先は DuckDuckGo。左のドメイン名で折り畳み。タブを閉じるか、新しいタブで ⌘W を押すと、そのウィンドウで直前に使ったタブへ戻ります。
+- 表示中のタブで「仕事で開く」などを選ぶと、元のタブを残して同じ URL を別のコンテナで開きます。同じホストで再利用するタブがあれば、別ウィンドウでもそのタブに移動します。個人と仕事は永続化、一時は全一時タブで終了まで共有。ブックマークと RSS は全体で共有。
 - 左下の表示をクリックすると全コンテナの広告遮断を切替。既存ページは再読込してください。起動直後は Basic の内蔵ルール、Ghostery のリスト取得後は Full の通信遮断。Full は日次更新を起動時に試行。要素非表示は固定 CSS のみ。ポップアップ、ダウンロード、サイト権限は一律拒否。
 - スクリプトは信頼できる JS を貼り付け、保存後に対象を確認して有効化し、再読み込みします。編集保存で停止。個人・仕事でスクリプトごとに隔離して実行します。一時タブは対象外。通常の JS は名前と URL パターン（`https://*.example.org/*` など）を指定し、メインフレームの document-end で実行します。
 - `==UserScript==` 形式は `@name`、`@match`、`@exclude-match`、`@include` / `@exclude`（グロブ）、`@noframes`、`@run-at`（document-start / end / idle）に対応。`@match` または `@include` があると URL 欄より優先し、両方あれば両条件を満たす HTTP(S) ページに限定。既定は対象 iframe を含む document-idle。旧版で有効だったヘッダー付きスクリプトは再確認のため停止します。

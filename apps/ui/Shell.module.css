@@ -165,8 +165,10 @@
   isolation: isolate;
   height: 100%;
   padding: 0 0 12vh var(--inset);
-  background: #517bd2;
   justify-content: center;
+}
+.home:has(canvas) {
+  background: #517bd2;
 }
 .home canvas {
   position: absolute;
@@ -248,6 +250,7 @@
 }
 .container select {
   height: 100%;
+  field-sizing: content;
   appearance: none;
   padding: 0 21px 0 32px;
   border-radius: 8px;
@@ -320,7 +323,7 @@ button.plus,
 .bar button[aria-pressed="true"] {
   color: var(--link);
 }
-.tools button:last-child[aria-pressed="true"] svg {
+.tools .bookmark[aria-pressed="true"] svg {
   fill: currentColor;
 }
 .bar .address button {

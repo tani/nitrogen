@@ -2,5 +2,10 @@
 export const sidebarWidth = 248;
 export const toolbarHeight = 64;
 
-export const panelNames = ["ブックマーク", "RSS リーダー", "スクリプト", "Nostr"] as const;
+export const panelNames = {
+  bookmarks: "ブックマーク",
+  rss: "RSS リーダー",
+  userscripts: "スクリプト",
+  nostr: "Nostr",
+} as const;
 export const containerNames = { personal: "個人", work: "仕事", private: "一時" } as const;

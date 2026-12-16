@@ -31,10 +31,7 @@ export interface Registry {
 
 const validId = /^[a-f0-9-]{36}$/;
 
-export function registry(
-  root: string,
-  session: { fromPartition(partition: string): { extensions: Extensions } },
-): Registry {
+export function registry(root: string, targets: readonly Extensions[]): Registry {
   fs.mkdirSync(root, { mode: 0o700, recursive: true });
   const active = new Map<StoredScript, ActiveScript>();
 
@@ -74,8 +71,7 @@ export function registry(
     try {
       await writeExtension(dir, compiled, entry.controller.signal);
       if (!active.has(script)) return;
-      for (const c of ["personal", "work"]) {
-        const { extensions } = session.fromPartition("persist:" + c);
+      for (const extensions of targets) {
         const { id } = await extensions.loadExtension(dir);
         if (!active.has(script)) {
           extensions.removeExtension(id);

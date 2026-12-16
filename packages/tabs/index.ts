@@ -12,6 +12,7 @@ export interface ShellWindow extends BrowserWindow {
 
 export interface LiveTab extends Omit<Tab, "group" | "sleeping"> {
   owner: ShellWindow;
+  lastActive: number;
   v: WebContentsView | null;
   wake(): void;
   history?: { entries: NavigationEntry[]; index: number };
