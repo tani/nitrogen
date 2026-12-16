@@ -77,6 +77,7 @@ function sendTo(win: ShellWindow) {
     canGoBack: history?.canGoBack() ?? false,
     canGoForward: history?.canGoForward() ?? false,
     active: win.current?.id,
+    findFocus: win.current?.find?.focus,
     tabs: group
       .local(win)
       .map(

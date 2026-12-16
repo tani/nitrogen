@@ -5,6 +5,7 @@ export default function windowGroup(tabs: LiveTab[]) {
   const local = (win: ShellWindow) => tabs.filter((t) => t.owner === win);
   let order = 0;
   function select(win: ShellWindow, tab?: LiveTab) {
+    if (win.current !== tab) win.current?.find?.clear();
     win.current = tab;
     if (tab) tab.lastActive = ++order;
   }
@@ -37,7 +38,7 @@ export default function windowGroup(tabs: LiveTab[]) {
     for (const src of windows) {
       if (src === dest) continue;
       dest.current ??= src.current;
-      src.current = undefined;
+      select(src);
       for (const t of local(src)) move(t, dest);
       src.destroy();
     }

@@ -22,10 +22,11 @@ const server = createServer((req, res) => {
     return;
   }
   if (login) res.setHeader("Set-Cookie", `account=${login}; HttpOnly; Max-Age=3600; Path=/`);
-  res.writeHead(200, { "Content-Type": "text/html", "Cache-Control": "no-store" });
+  res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
   res.end(`<!doctype html><title>${path}</title>
     <body data-cookie="${account}" data-method="${req.method}">
     <ins class="adsbygoogle">ad</ins>
+    ${path === "/find" ? "<p>東京 京都 東京 大阪 東京</p>" : ""}
     ${login ? `<script>localStorage.account='${login}'</script>` : ""}
     <a id="link" href="${site}/link">link</a>
     <a id="popup" href="${site}/popup" target="_blank">popup</a>
@@ -186,6 +187,7 @@ describe("Electron", () => {
     ).toBe(0);
     await expect(run("book")).rejects.toThrow("Unavailable command");
     await expect(run("rest")).rejects.toThrow("Unavailable command");
+    await expect(run("find", 1, "open")).rejects.toThrow("Unavailable command");
     await expect(run("new", site, "work")).rejects.toThrow("Unavailable container");
     await expect(run("policy", 1, "persistent")).rejects.toThrow("Unavailable policy");
     await enter(site + "/next");
@@ -286,6 +288,100 @@ describe("Electron", () => {
       ),
     ).not.toContain("Local");
     expect(await guest("document.body.dataset.local")).toBeUndefined();
+  });
+
+  test("ページ内検索は前後に循環し、検索語の変更・消去と終了を反映する", async () => {
+    await launch();
+    await open("/find", "personal");
+    const input = page.getByRole("searchbox");
+    const output = page.locator('[role="search"] output');
+    const count = (value: string) => expect.poll(() => output.textContent()).toBe(value);
+    const bounds = () => win.evaluate((w) => w.current!.v!.getBounds());
+    const initial = await bounds();
+    await menu("find");
+    await input.waitFor();
+    expect(await input.evaluate((el) => el === document.activeElement)).toBe(true);
+    expect((await bounds()).y).toBeGreaterThan(initial.y);
+    await input.fill("東京");
+    await count("1 / 3");
+    await input.press("Enter");
+    await count("2 / 3");
+    await input.press("Shift+Enter");
+    await count("1 / 3");
+    await menu("findPrevious");
+    await count("3 / 3");
+    await page.getByRole("button", { name: "次を検索" }).click();
+    await count("1 / 3");
+    await input.fill("不存在");
+    await count("一致なし");
+    expect(await page.getByRole("button", { name: "前を検索" }).isDisabled()).toBe(true);
+    await input.fill("");
+    await count("");
+    await input.fill("大阪");
+    await count("1 / 1");
+    await input.press("Escape");
+    await input.waitFor({ state: "detached" });
+    expect(await bounds()).toEqual(initial);
+  });
+
+  test("ページにフォーカスがある状態からショートカットで検索し、完了でページに戻る", async () => {
+    await launch();
+    await open("/find", "personal");
+    await win.evaluate((w) => w.current!.v!.webContents.focus());
+    const shortcut = (keyCode: string, shift = false) =>
+      win.evaluate(
+        (w, { keyCode, shift }) => {
+          const guest = w.current!.v!.webContents;
+          const target = guest.isFocused() ? guest : w.webContents;
+          const modifiers: Electron.KeyboardInputEvent["modifiers"] = [
+            process.platform === "darwin" ? "meta" : "control",
+          ];
+          if (shift) modifiers.push("shift");
+          for (const type of ["keyDown", "keyUp"] as const)
+            target.sendInputEvent({ type, keyCode, modifiers });
+        },
+        { keyCode, shift },
+      );
+    const input = page.getByRole("searchbox");
+    await shortcut("F");
+    await input.fill("東京");
+    const output = page.locator('[role="search"] output');
+    await expect.poll(() => output.textContent()).toBe("1 / 3");
+    await shortcut("G");
+    await expect.poll(() => output.textContent()).toBe("2 / 3");
+    await shortcut("G", true);
+    await expect.poll(() => output.textContent()).toBe("1 / 3");
+    await page.getByRole("button", { name: "完了" }).click();
+    await input.waitFor({ state: "detached" });
+    expect(await win.evaluate((w) => w.current!.v!.webContents.isFocused())).toBe(true);
+  });
+
+  test("検索を別タブ・コンテナや遷移先に持ち越さない", async () => {
+    await launch();
+    const first = await open("/find", "private");
+    const input = page.getByRole("searchbox");
+    await page.getByRole("button", { name: "ページ内を検索" }).click();
+    await input.fill("東京");
+    await open("/find", "work");
+    await run("find", first, "open");
+    expect(await input.count()).toBe(0);
+    await run("show", first);
+    await current(site + "/find", "private");
+    expect(await input.count()).toBe(0);
+    await menu("find");
+    expect(await input.inputValue()).toBe("");
+    await input.fill("京都");
+    await enter(site + "/next");
+    await current(site + "/next", "private");
+    await input.waitFor({ state: "detached" });
+  });
+
+  test("ページ内検索だけを無効にしてもアドレス欄のウェブ検索を維持する", async () => {
+    await launch("--disable-sumi-extensions=find-in-page");
+    const id = await open("/find", "personal");
+    expect(await page.getByRole("button", { name: "ページ内を検索" }).count()).toBe(0);
+    expect(await page.getByLabel("URL または検索語").count()).toBe(1);
+    await expect(run("find", id, "open")).rejects.toThrow("Unavailable command");
   });
 
   describe("コンテナタブ", () => {

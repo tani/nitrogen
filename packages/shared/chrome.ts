@@ -1,6 +1,7 @@
 // Electron positions the guest view in DIP; the shell uses the same values in CSS pixels.
 export const sidebarWidth = 248;
 export const toolbarHeight = 64;
+export const findBarHeight = 44;
 
 export const panelNames = {
   bookmarks: "ブックマーク",

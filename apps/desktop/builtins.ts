@@ -4,10 +4,12 @@ import * as idle from "@sumi/tabs/rest.ts";
 import * as favicon from "@sumi/tabs/iconLoader";
 import { loadContent, type Content } from "./content.ts";
 import { activateLibrary } from "./library.ts";
+import { activateFind } from "./find.ts";
 import type { Context, ExtensionHost } from "./extensions.ts";
 
 export async function activate(host: ExtensionHost, ctx: Context) {
   const { enabled, send, sendTo, tabs } = ctx;
+  if (enabled["find-in-page"]) activateFind(host, sendTo);
   if (enabled["tab-sleep"]) {
     ipcMain.on("page-edited", (event) => {
       const tab = tabs.find((t) => t.v?.webContents === event.sender);

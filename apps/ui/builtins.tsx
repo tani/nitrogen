@@ -8,6 +8,7 @@ import { Reader } from "@sumi/rss/Reader";
 import { Library } from "@sumi/bookmarks/Library";
 import { Signer } from "@sumi/nostr/Signer";
 import { Landscape } from "./Landscape";
+import { FindBar, FindButton } from "./FindBar";
 import css from "./Shell.module.css";
 
 const { extensions } = window.host;
@@ -34,6 +35,12 @@ const toolbar = (
       invoke: (tab: Tab) => run("translate", tab.id),
       Button: Translate,
     },
+    {
+      id: "find-in-page",
+      action: "find",
+      invoke: (tab: Tab) => run("find", tab.id, "open"),
+      Button: FindButton,
+    },
     { id: "bookmarks", action: "book", invoke: () => run("book"), Button: Bookmark },
   ] as const
 ).filter(({ id }) => extensions[id]);
@@ -41,6 +48,7 @@ const toolbar = (
 export const builtins = {
   panels,
   toolbar,
+  FindBar: extensions["find-in-page"] ? FindBar : null,
   TabAction: extensions["tab-sleep"] ? Rest : null,
   Footer: extensions.adblock ? Shield : null,
   Home: extensions["new-tab"] ? NewTab : null,

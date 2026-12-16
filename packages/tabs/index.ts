@@ -1,7 +1,7 @@
 import type { BrowserWindow, NavigationEntry, Session, WebContentsView } from "electron";
 import type { Tab } from "@sumi/shared/model.ts";
 import { getDomain } from "tldts";
-import { sidebarWidth, toolbarHeight } from "@sumi/shared/chrome.ts";
+import { findBarHeight, sidebarWidth, toolbarHeight } from "@sumi/shared/chrome.ts";
 
 export interface ShellWindow extends BrowserWindow {
   current?: LiveTab;
@@ -20,6 +20,12 @@ export interface LiveTab extends Omit<Tab, "group" | "sleeping"> {
   hiddenAt?: number;
   favicon?: string;
   translationId?: number;
+  find?: {
+    focus: number;
+    text: string;
+    request?: number;
+    clear(): void;
+  };
 }
 
 export function stack(u: string) {
@@ -28,16 +34,14 @@ export function stack(u: string) {
 export function layout(win: ShellWindow, tabs: LiveTab[], active?: LiveTab) {
   active?.wake?.();
   for (const t of tabs) t.v?.setVisible(t === active);
-  if (active) {
-    const [width, height] = win.getContentSize();
-    const x = win.sidebarHidden ? 0 : sidebarWidth;
-    active.v!.setBounds({
-      x,
-      y: toolbarHeight,
-      width: width - x,
-      height: height - toolbarHeight,
-    });
-  }
+  if (active) positionPage(win, active);
+}
+
+export function positionPage(win: ShellWindow, tab: LiveTab) {
+  const [width, height] = win.getContentSize();
+  const x = win.sidebarHidden ? 0 : sidebarWidth;
+  const y = toolbarHeight + (tab.find ? findBarHeight : 0);
+  tab.v!.setBounds({ x, y, width: width - x, height: height - y });
 }
 
 interface ContainerSession extends Pick<

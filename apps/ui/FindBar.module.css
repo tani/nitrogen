@@ -1,0 +1,57 @@
+.bar,
+.field,
+.steps {
+  display: flex;
+  align-items: center;
+}
+.bar {
+  justify-content: flex-end;
+  margin-left: var(--inset);
+  gap: 10px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+.field,
+.steps,
+.done {
+  height: 28px;
+  background: var(--glass);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+.field {
+  width: 290px;
+  padding: 0 11px;
+  gap: 6px;
+  color: var(--secondary);
+}
+.field:focus-within {
+  box-shadow:
+    var(--ring),
+    inset 0 0 0 1px var(--accent);
+}
+.field input {
+  outline: none;
+  color: var(--text);
+}
+.field output {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.steps button {
+  width: 32px;
+  height: 100%;
+  border-radius: 16px 0 0 16px;
+}
+.steps button + button {
+  border-left: 1px solid var(--line);
+  border-radius: 0 16px 16px 0;
+}
+.done {
+  padding: 0 14px;
+  font-weight: 500;
+}
+.done:hover {
+  background: var(--pressed);
+}

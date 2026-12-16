@@ -21,6 +21,9 @@ export interface Script {
 }
 export type MenuAction =
   | "address"
+  | "find"
+  | "findNext"
+  | "findPrevious"
   | "newTab"
   | "closeTab"
   | "reload"
@@ -38,6 +41,7 @@ export interface State {
   windowCount: number;
   tabs: Tab[];
   active?: number;
+  findFocus?: number;
   feeds: string[];
   scripts: Script[];
   books: string[];
@@ -47,6 +51,7 @@ export interface State {
   pub?: string;
 }
 type Command =
+  | ["find", number, "open" | "next" | "previous" | "close" | { text: string }]
   | ["translate", number]
   | ["rest"]
   | ["favicon", number, number]
@@ -72,6 +77,7 @@ declare global {
       run: (...args: Command) => Promise<string | undefined>;
       listen: (f: (s: State) => void) => void;
       count: (f: (n: number) => void) => void;
+      findResult: (f: (id: number, active: number, matches: number) => void) => () => void;
     };
   }
 }

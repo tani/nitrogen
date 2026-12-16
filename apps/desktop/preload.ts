@@ -15,6 +15,13 @@ b.exposeInMainWorld("host", {
   mac: process.platform === "darwin",
   menu: (f) => i.on("menu", (_, action) => f(action)),
   count: (f) => i.on("count", (_, n) => f(n)),
+  findResult: (f) => {
+    const listener = (_: Electron.IpcRendererEvent, ...args: Parameters<typeof f>) => f(...args);
+    i.on("find-result", listener);
+    return () => {
+      i.off("find-result", listener);
+    };
+  },
   run: (...a) => i.invoke("run", ...a),
   listen: (f) => i.on("state", (_, s) => f(s)),
 } satisfies Window["host"]);

@@ -13,6 +13,7 @@ export const tiers = {
   favicon: "builtin",
   "new-tab": "builtin",
   search: "builtin",
+  "find-in-page": "builtin",
   "chrome-extensions": "chrome",
   scrollbars: "chrome",
   "ad-hiding": "chrome",

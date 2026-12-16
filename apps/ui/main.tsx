@@ -7,7 +7,7 @@ import { Stacks } from "@sumi/tabs/Stacks";
 import { builtins, subscribe, useContainers } from "./builtins";
 import css from "./Shell.module.css";
 
-const { panels, toolbar, TabAction, Footer, Home, TabIcon, search } = builtins;
+const { panels, toolbar, TabAction, Footer, Home, TabIcon, search, FindBar } = builtins;
 type Page = (typeof panels)[number];
 
 function App() {
@@ -57,6 +57,11 @@ function App() {
         if (tab) run("close", tab.id);
         else if (state.tabs.length) run("show", "recent");
         else window.close();
+        return;
+      case "findNext":
+      case "findPrevious":
+        if (FindBar && tab && state.findFocus)
+          run("find", tab.id, action === "findNext" ? "next" : "previous");
         return;
       case "sidebar":
         return void run("sidebar");
@@ -256,6 +261,9 @@ function App() {
           </button>
         )}
       </header>
+      {FindBar && tab && state.findFocus && (
+        <FindBar key={tab.id} id={tab.id} focus={state.findFocus} />
+      )}
       <main className={css.main} hidden={home || !!tab}>
         {page && <h1>{page.name}</h1>}
         {opened.map(({ name, Panel }) => (

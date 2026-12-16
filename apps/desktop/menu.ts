@@ -1,4 +1,4 @@
-import { BrowserWindow, Menu, type MenuItemConstructorOptions } from "electron";
+import { BrowserWindow, Menu, MenuItem, type MenuItemConstructorOptions } from "electron";
 import { containerNames, panelNames } from "@sumi/shared/chrome.ts";
 import type { Extensions } from "@sumi/shared/extensions";
 import type { MenuAction } from "@sumi/shared/model";
@@ -43,38 +43,44 @@ export function installMenu(newWindow: () => Promise<BrowserWindow>, extensions:
       { ...item("book", "ブックマークを切り替える", "Cmd+D"), type: "checkbox" },
     );
   }
-  Menu.setApplicationMenu(
-    Menu.buildFromTemplate([
-      { role: "appMenu" },
-      {
-        label: "ファイル",
-        submenu: [
-          item("newTab", "新しいタブ", "Cmd+T"),
-          { label: "新しいウィンドウ", accelerator: "Cmd+N", click: newWindow },
-          { type: "separator" },
-          item("closeTab", "タブを閉じる", "Cmd+W"),
-          { role: "close", label: "ウィンドウを閉じる", accelerator: "Cmd+Shift+W" },
-        ],
-      },
-      { role: "editMenu" },
-      {
-        label: "表示",
-        submenu: [
-          item("sidebar", "サイドバーを隠す", "Cmd+Ctrl+S"),
-          ...panels,
-          { type: "separator" },
-          item("reload", "ページを再読み込み", "Cmd+R"),
-          ...(extensions.translate
-            ? [{ ...item("translate", "ページ翻訳"), type: "checkbox" as const }]
-            : []),
-          { type: "separator" },
-          { role: "togglefullscreen" },
-        ],
-      },
-      { label: "移動", submenu: navigation },
-      { role: "windowMenu" },
-    ]),
-  );
+  const menu = Menu.buildFromTemplate([
+    { role: "appMenu" },
+    {
+      label: "ファイル",
+      submenu: [
+        item("newTab", "新しいタブ", "Cmd+T"),
+        { label: "新しいウィンドウ", accelerator: "Cmd+N", click: newWindow },
+        { type: "separator" },
+        item("closeTab", "タブを閉じる", "Cmd+W"),
+        { role: "close", label: "ウィンドウを閉じる", accelerator: "Cmd+Shift+W" },
+      ],
+    },
+    { role: "editMenu", id: "edit" },
+    {
+      label: "表示",
+      submenu: [
+        item("sidebar", "サイドバーを隠す", "Cmd+Ctrl+S"),
+        ...panels,
+        { type: "separator" },
+        item("reload", "ページを再読み込み", "Cmd+R"),
+        ...(extensions.translate
+          ? [{ ...item("translate", "ページ翻訳"), type: "checkbox" as const }]
+          : []),
+        { type: "separator" },
+        { role: "togglefullscreen" },
+      ],
+    },
+    { label: "移動", submenu: navigation },
+    { role: "windowMenu" },
+  ]);
+  if (extensions["find-in-page"]) {
+    const edit = menu.getMenuItemById("edit")!.submenu!;
+    edit.append(new MenuItem({ type: "separator" }));
+    edit.append(new MenuItem(item("find", "ページ内を検索…", "Cmd+F")));
+    edit.append(new MenuItem(item("findNext", "次を検索", "Cmd+G")));
+    edit.append(new MenuItem(item("findPrevious", "前を検索", "Cmd+Shift+G")));
+  }
+  Menu.setApplicationMenu(menu);
 }
 
 // macOS shares one application menu between all windows.
@@ -90,6 +96,11 @@ export function updateMenu(win: ShellWindow, books: string[], extensions: Extens
   command("back").enabled = history?.canGoBack() ?? false;
   command("forward").enabled = history?.canGoForward() ?? false;
   command("reload").enabled = !!tab;
+  if (extensions["find-in-page"]) {
+    command("find").enabled = !!tab;
+    command("findNext").enabled = !!tab?.find;
+    command("findPrevious").enabled = !!tab?.find;
+  }
   if (extensions.translate) {
     command("translate").enabled = !!tab;
     command("translate").checked = !!tab?.translation;
