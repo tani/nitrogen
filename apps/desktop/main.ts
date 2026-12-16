@@ -7,7 +7,7 @@ import { positionPage, stack, type LiveTab, type ShellWindow } from "@sumi/tabs"
 import { extensionSet } from "@sumi/shared/extensions.ts";
 import * as policy from "@sumi/tabs/policy.ts";
 import { activate } from "./builtins.ts";
-import { ExtensionHost } from "./extensions.ts";
+import { ExtensionHost, type Context } from "./extensions.ts";
 import { tabFeatures } from "./tabFeatures.ts";
 import windowGroup from "./windows.ts";
 import createPages from "./pages.ts";
@@ -45,13 +45,24 @@ app.commandLine.appendSwitch("enable-features", features.join(","));
 const tabs: LiveTab[] = [];
 const group = windowGroup(tabs);
 const host = new ExtensionHost();
-const context = { enabled, db, tabs, windows: group.windows, smoke, send, sendTo, save };
+const context: Context = {
+  enabled,
+  db,
+  tabs,
+  windows: group.windows,
+  smoke,
+  send,
+  sendTo,
+  save,
+  installBindings: () => keys.install(),
+  replaceSavedTabs: (win, records) => featuresForTabs.replace(records, add.bind(null, win)),
+};
 const keys = shortcuts(context);
 let sites: ReturnType<typeof privacy>;
 let downloads: ReturnType<typeof activateDownloads> | undefined;
 const featuresForTabs = tabFeatures(context);
 const { saveTabs } = featuresForTabs;
-const { open, create, visit, inPlace, layout } = createPages({
+const { open, add, create, visit, inPlace, layout } = createPages({
   tabs,
   group,
   send,

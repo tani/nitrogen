@@ -12,6 +12,8 @@ export interface Context {
   send(): void;
   sendTo(win: ShellWindow): void;
   save(): void;
+  installBindings(): void;
+  replaceSavedTabs(win: ShellWindow, records: NonNullable<Library["savedTabs"]>): void;
 }
 
 type Operation = Parameters<Window["host"]["run"]>;

@@ -49,15 +49,34 @@ export function Signer({ state }: Panel) {
 
 function Sync() {
   const relay = useRef<HTMLInputElement>(null),
-    [status, note] = useState("");
+    [status, note] = useState(""),
+    [busy, setBusy] = useState(false);
+  const { extensions } = window.host;
+  const sections = [
+    "ブックマーク",
+    "ユーザースクリプト",
+    extensions.rss && "RSS 購読先",
+    extensions["tab-policies"] &&
+      (extensions.containers ? "復元タブとその設定" : "個人の復元タブとその設定"),
+    "キーバインド",
+  ]
+    .filter(Boolean)
+    .join("、");
   async function sync(op: "pull" | "push") {
-    if (!confirm((op === "pull" ? "端末" : "リレー") + "の保存内容を置換しますか？")) return;
+    const question =
+      op === "pull"
+        ? "受信した項目でこの端末の設定を置き換えますか？\nすべてのユーザースクリプトが停止します。"
+        : "リレーの保存内容をこの端末のデータで置き換えますか？";
+    if (!confirm(`${question}\n\n${sections}`)) return;
+    setBusy(true);
     note("同期中…");
     try {
       await run(op, relay.current!.value);
       note("同期完了");
     } catch (e) {
       note(String(e));
+    } finally {
+      setBusy(false);
     }
   }
   return (
@@ -66,19 +85,28 @@ function Sync() {
       <div className="group">
         <label className="formRow">
           リレー
-          <input aria-label="リレー" placeholder="wss://relay.example.org" ref={relay} />
+          <input
+            aria-label="リレー"
+            placeholder="wss://relay.example.org"
+            ref={relay}
+            disabled={busy}
+          />
         </label>
         <div className={css.sync}>
           <span role="status">{status}</span>
-          <button className="secondary" onClick={() => sync("push")}>
+          <button className="secondary" disabled={busy} onClick={() => sync("push")}>
             送信
           </button>
-          <button className="secondary" onClick={() => sync("pull")}>
+          <button className="secondary" disabled={busy} onClick={() => sync("pull")}>
             受信
           </button>
         </div>
       </div>
-      <p>ブックマークとスクリプトを一括置換します。受信後は全スクリプトが停止します。</p>
+      <p>同期対象：{sections}。</p>
+      <p>
+        受信した項目を一括で置き換え、すべてのユーザースクリプトを停止します。
+        {extensions["tab-policies"] && "開いているタブは閉じません。一時タブは同期しません。"}
+      </p>
     </>
   );
 }

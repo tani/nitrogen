@@ -1,8 +1,10 @@
 import type { WebContents } from "electron";
 import {
   actions,
+  assignable,
   available,
   binding,
+  bindingConflict,
   chord,
   commands,
   type Action,
@@ -67,15 +69,7 @@ export function shortcuts({ db, enabled, save, sendTo }: Context) {
   }
   function change(win: ShellWindow, id: Action, value?: string) {
     const next = value ?? binding(id, undefined, mac);
-    const conflict =
-      next &&
-      actions.find(
-        (other) =>
-          other !== id &&
-          key(other) === next &&
-          (commands[id].scope === commands[other].scope ||
-            (next !== "Escape" && [commands[id].scope, commands[other].scope].includes("global"))),
-      );
+    const conflict = bindingConflict(id, next, db.bindings, mac);
     if (conflict) {
       win.shortcutError = `「${commands[conflict].label}」で使用中です。先に解除してください。`;
       sendTo(win);
@@ -116,17 +110,7 @@ export function shortcuts({ db, enabled, save, sendTo }: Context) {
         event.preventDefault();
         if (!value || input.isAutoRepeat) return;
         win.recording = undefined;
-        if (
-          !meta &&
-          !control &&
-          !alt &&
-          !/^F\d+$/.test(value) &&
-          !(
-            commands[recording].scope !== "global" &&
-            /^(Shift\+)?(Enter|Escape|ArrowUp|ArrowDown)$/.test(value)
-          ) &&
-          !(recording === "stop" && value === "Escape")
-        ) {
+        if (!assignable(recording, value)) {
           win.shortcutError = "文字入力を妨げないように修飾キーを組み合わせてください。";
           sendTo(win);
         } else change(win, recording, value);

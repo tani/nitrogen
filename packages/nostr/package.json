@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@sumi/shared": "*",
+    "@sumi/tabs": "*",
     "nostr-tools": "^2.26.1",
     "react": "^19.3.1"
   }

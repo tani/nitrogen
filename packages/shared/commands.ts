@@ -100,6 +100,65 @@ export function binding(id: Action, overrides: Bindings | undefined, mac: boolea
   return commands[id].key.replace("Mod", mac ? "Cmd" : "Ctrl");
 }
 
+export function bindingConflict(
+  id: Action,
+  value: string,
+  overrides: Bindings | undefined,
+  mac: boolean,
+) {
+  if (!value) return;
+  return actions.find(
+    (other) =>
+      other !== id &&
+      binding(other, overrides, mac) === value &&
+      (commands[id].scope === commands[other].scope ||
+        (value !== "Escape" && [commands[id].scope, commands[other].scope].includes("global"))),
+  );
+}
+
+export function assignable(id: Action, value: string) {
+  return (
+    /^(Cmd|Ctrl|Alt)\+/.test(value) ||
+    /^F\d+$/.test(value) ||
+    (commands[id].scope !== "global" &&
+      /^(Shift\+)?(Enter|Escape|ArrowUp|ArrowDown)$/.test(value)) ||
+    (id === "stop" && value === "Escape")
+  );
+}
+
+// Validate the complete set, not intermediate states of a key swap.
+export function checkedBindings(input: unknown, mac: boolean): Bindings {
+  if (!input || typeof input !== "object" || Array.isArray(input))
+    throw Error("キーバインドの形式が不正です。");
+  const result: Bindings = {};
+  for (const id of actions) {
+    if (!Object.hasOwn(input, id)) continue;
+    const value = (input as Bindings)[id];
+    if (typeof value !== "string") throw Error("キーバインドの形式が不正です。");
+    if (value) {
+      const parts = value.split("+");
+      const key = parts.pop()!;
+      const canonical = chord(
+        "",
+        key,
+        parts.includes("Cmd"),
+        parts.includes("Ctrl"),
+        parts.includes("Alt"),
+        parts.includes("Shift"),
+      );
+      if (value !== canonical || !assignable(id, value))
+        throw Error(`「${commands[id].label}」のキーバインドが不正です。`);
+    }
+    result[id] = value;
+  }
+  for (const id of actions) {
+    const value = result[id];
+    if (value && bindingConflict(id, value, result, mac))
+      throw Error(`「${commands[id].label}」のキーバインドが重複しています。`);
+  }
+  return result;
+}
+
 export function displayKey(value: string, mac: boolean) {
   if (!mac) return value;
   const parts = value.split("+");

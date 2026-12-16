@@ -99,7 +99,8 @@ export default function pages({
     return false;
   }
 
-  function create(win: ShellWindow, u: string, c: LiveTab["c"], flags = {}, background = false) {
+  // Synced tabs are added without contacting their sites until selected or restored at startup.
+  function add(win: ShellWindow, u: string, c: LiveTab["c"], flags = {}) {
     u = url(u);
     const t: LiveTab = {
       locked: false,
@@ -120,6 +121,11 @@ export default function pages({
       },
     };
     tabs.push(t);
+    return t;
+  }
+
+  function create(win: ShellWindow, u: string, c: LiveTab["c"], flags = {}, background = false) {
+    const t = add(win, u, c, flags);
     if (!background) group.select(win, t);
     t.wake();
     layout();
@@ -237,5 +243,5 @@ export default function pages({
     } else wc.loadURL(u).catch(() => {});
   }
 
-  return { open, create, visit, inPlace, layout };
+  return { open, add, create, visit, inPlace, layout };
 }

@@ -1,10 +1,42 @@
 import * as n from "nostr-tools";
 import { url } from "@sumi/shared";
 import type { State } from "@sumi/shared/model.ts";
+import { checkedBindings } from "@sumi/shared/commands.ts";
+import { restore, type SavedTab } from "@sumi/tabs/policy.ts";
 
 const tag = "sumi/v1";
 
-export type Snapshot = Pick<State, "books" | "scripts">;
+// Missing sections in a v1 event mean "leave the local setting alone", not "reset".
+export interface Snapshot extends Pick<State, "books" | "scripts" | "bindings"> {
+  feeds?: string[];
+  savedTabs?: SavedTab[];
+}
+
+// Whitelist fields in both directions: never serialize local script IDs, private tabs or page state.
+function snapshot(data: Snapshot): Snapshot {
+  const result: Snapshot = {
+    books: data.books.map(url),
+    scripts: data.scripts.map((s) => ({
+      name: String(s.name),
+      pattern: String(s.pattern),
+      code: String(s.code),
+      enabled: false,
+    })),
+  };
+  if (data.feeds !== undefined) result.feeds = [...new Set(data.feeds.map(url))];
+  if (data.savedTabs !== undefined) {
+    const saved: SavedTab[] = [];
+    const records = data.savedTabs.filter((t) => t.c !== "private");
+    restore(records, (u, c, { locked, protected: guard, recycle, sleepEnabled }) => {
+      saved.push({ u, c, locked, protected: guard, recycle, sleepEnabled });
+    });
+    if (saved.length !== records.length) throw Error("復元タブのデータが不正です。");
+    result.savedTabs = saved;
+  }
+  if (data.bindings !== undefined)
+    result.bindings = checkedBindings(data.bindings, process.platform === "darwin");
+  return result;
+}
 
 export interface Wallet {
   secret: n.nip19.NSec;
@@ -33,7 +65,7 @@ export function wallet(key?: string): Wallet {
           kind: 30078,
           created_at: Math.floor(Date.now() / 1000),
           tags: [["d", tag]],
-          content: n.nip44.encrypt(JSON.stringify(data), k),
+          content: n.nip44.encrypt(JSON.stringify(snapshot(data)), k),
         },
         sk,
       ),
@@ -45,21 +77,14 @@ export function wallet(key?: string): Wallet {
         e.tags.find((t) => t[0] == "d")?.[1] !== tag
       )
         throw Error("Invalid snapshot");
-      const d: Snapshot = JSON.parse(n.nip44.decrypt(e.content, k));
-      return {
-        books: d.books.map(url),
-        scripts: d.scripts.map((s) => ({
-          name: String(s.name),
-          pattern: String(s.pattern),
-          code: String(s.code),
-          enabled: false,
-        })),
-      };
+      return snapshot(JSON.parse(n.nip44.decrypt(e.content, k)));
     },
   };
 }
 
-export async function sync(w: Wallet, relay: string, data?: Snapshot | null) {
+export function sync(w: Wallet, relay: string, data: Snapshot): Promise<string>;
+export function sync(w: Wallet, relay: string, data: null): Promise<Snapshot>;
+export async function sync(w: Wallet, relay: string, data: Snapshot | null) {
   if (new URL(relay).protocol !== "wss:") throw Error("wss:// only");
   const r = await n.Relay.connect(relay);
   let timer: NodeJS.Timeout | undefined;

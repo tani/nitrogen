@@ -67,7 +67,7 @@ export async function activateLibrary(host: ExtensionHost, ctx: Context) {
 
 async function activateNostr(
   host: ExtensionHost,
-  { tabs, db, enabled, save, send }: Context,
+  { tabs, db, enabled, save, send, windows, installBindings, replaceSavedTabs }: Context,
   scripts?: Registry,
 ) {
   const { wallet, sync } = await import("@sumi/nostr");
@@ -81,13 +81,33 @@ async function activateNostr(
   if (scripts && enabled.bookmarks) {
     host.command("push", async (_, relay) => {
       if (!current) throw Error("鍵が必要です");
-      await sync(current, relay, { books: db.books, scripts: db.scripts });
+      const savedTabs = enabled["tab-policies"] ? (db.savedTabs ?? []) : undefined;
+      await sync(current, relay, {
+        books: db.books,
+        scripts: db.scripts,
+        feeds: enabled.rss ? db.feeds : undefined,
+        savedTabs: enabled.containers ? savedTabs : savedTabs?.filter((t) => t.c === "personal"),
+        bindings: db.bindings ?? {},
+      });
     });
-    host.command("pull", async (_, relay) => {
+    host.command("pull", async (win, relay) => {
       if (!current) throw Error("鍵が必要です");
-      const data = await sync(current, relay, null);
+      const signer = current;
+      const data = await sync(signer, relay, null);
+      if (current !== signer || !windows.has(win)) throw Error("同期を中止しました。");
       db.scripts.forEach(scripts.remove);
-      Object.assign(db, data);
+      db.books = data.books;
+      db.scripts = data.scripts;
+      if (enabled.rss && data.feeds) db.feeds = data.feeds;
+      if (enabled["tab-policies"] && data.savedTabs) replaceSavedTabs(win, data.savedTabs);
+      if (data.bindings) {
+        db.bindings = data.bindings;
+        for (const shell of windows) {
+          shell.recording = undefined;
+          shell.shortcutError = undefined;
+        }
+        installBindings();
+      }
       save();
     });
   }
