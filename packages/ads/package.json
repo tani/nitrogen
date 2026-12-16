@@ -1,0 +1,14 @@
+{
+  "name": "@sumi/ads",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "main": "index.ts",
+  "scripts": {
+    "test": "node test.ts"
+  },
+  "dependencies": {
+    "@ghostery/adblocker-electron": "^2.20.3",
+    "@sumi/shared": "*"
+  }
+}

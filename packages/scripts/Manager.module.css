@@ -1,0 +1,47 @@
+.editor {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.fields,
+.actions,
+.script {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fields input:last-child {
+  flex: 2;
+}
+.script button:first-child {
+  flex: 1;
+  text-align: left;
+}
+.frame {
+  color: #edf5f1;
+  background: #172a29;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.frame:focus-within {
+  outline: 2px solid #7eaa87;
+}
+.language {
+  font: 13px system-ui;
+  background: #223b37;
+  color: #bbdb92;
+  padding: 9px 16px;
+}
+.code {
+  font:
+    15px/1.7 ui-monospace,
+    monospace;
+  min-height: 205px;
+  max-height: 45vh;
+  overflow: auto;
+  padding: 16px;
+  outline: none;
+  tab-size: 2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,56 @@
+export type Flag = "locked" | "protected" | "persistent" | "recycle" | "sleepEnabled";
+export interface Tab extends Record<Flag, boolean> {
+  translation?: string;
+  sleeping?: boolean;
+  notice?: string;
+  iconVersion?: number;
+  id: number;
+  title: string;
+  group: string;
+  u: string;
+  c: "personal" | "work" | "private";
+}
+export interface Script {
+  name: string;
+  pattern: string;
+  code: string;
+  enabled: boolean;
+}
+export interface State {
+  windowCount: number;
+  tabs: Tab[];
+  active?: number;
+  feeds: string[];
+  scripts: Script[];
+  books: string[];
+  shield: boolean;
+  mode: string;
+  blocked: number;
+  pub?: string;
+}
+type Command =
+  | ["translate", number]
+  | ["rest"]
+  | ["favicon", number, number]
+  | ["dirty", boolean]
+  | ["window" | "merge" | "init"]
+  | ["detach", number]
+  | ["policy", number, Flag | "app"]
+  | ["new" | "go", string, string]
+  | ["show", number | null]
+  | ["toggle" | "close", number]
+  | ["remove", "feeds" | "books" | "scripts", number]
+  | ["script", Omit<Script, "enabled">, Script?]
+  | ["push" | "pull" | "feed" | "key" | "read", string]
+  | ["reload" | "book" | "forward" | "back" | "shield"];
+declare global {
+  interface Window {
+    host: {
+      run: (...args: Command) => Promise<string | undefined>;
+      listen: (f: (s: State) => void) => void;
+      count: (f: (n: number) => void) => void;
+    };
+  }
+}
+export const run = window.host.run;
+export type Panel = { state: State; launch: (url: string) => void };

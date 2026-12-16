@@ -1,0 +1,8 @@
+.icon {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  border-radius: 3px;
+  vertical-align: middle;
+  flex: none;
+}

@@ -1,0 +1,15 @@
+{
+  "name": "@sumi/nostr",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "main": "index.ts",
+  "scripts": {
+    "test": "node test.ts"
+  },
+  "dependencies": {
+    "@sumi/shared": "*",
+    "nostr-tools": "^2.26.1",
+    "react": "^19.3.1"
+  }
+}

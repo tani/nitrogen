@@ -1,0 +1,14 @@
+{
+  "name": "@sumi/bookmarks",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "main": "index.ts",
+  "scripts": {
+    "test": "node test.ts"
+  },
+  "dependencies": {
+    "@sumi/shared": "*",
+    "react": "^19.3.1"
+  }
+}

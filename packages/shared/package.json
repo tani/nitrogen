@@ -1,0 +1,13 @@
+{
+  "name": "@sumi/shared",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "main": "index.ts",
+  "scripts": {
+    "test": "node test.ts"
+  },
+  "dependencies": {
+    "@material-symbols/svg-400": "^0.51.0"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "@sumi/ui",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@sumi/ads": "*",
+    "@sumi/bookmarks": "*",
+    "@sumi/nostr": "*",
+    "@sumi/rss": "*",
+    "@sumi/scripts": "*",
+    "@sumi/shared": "*",
+    "@sumi/tabs": "*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

@@ -1,0 +1,12 @@
+.pub {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sync {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+.sync button {
+  background: #c3e69e;
+}

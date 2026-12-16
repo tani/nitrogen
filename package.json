@@ -1,0 +1,29 @@
+{
+  "name": "sumi-browser",
+  "version": "0.10.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "type": "module",
+  "main": "dist/main.mjs",
+  "scripts": {
+    "lint": "vp lint --deny-warnings",
+    "format": "vp fmt --write",
+    "format:check": "vp fmt --check",
+    "build": "tsc --noEmit && vp build apps/ui --base ./ && node tools/build.ts",
+    "start": "npm run build && electron .",
+    "test": "npm run unit && npm run build && electron . --smoke",
+    "unit": "npm test --workspaces --if-present",
+    "linux": "npm run build && node tools/linux.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2",
+    "vite-plus": "^1.10.0"
+  }
+}

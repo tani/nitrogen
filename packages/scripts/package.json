@@ -1,0 +1,19 @@
+{
+  "name": "@sumi/scripts",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "main": "index.ts",
+  "scripts": {
+    "test": "node test.ts"
+  },
+  "dependencies": {
+    "@shikijs/core": "^4.6.1",
+    "@shikijs/engine-javascript": "^4.6.1",
+    "@shikijs/langs": "^4.6.1",
+    "@shikijs/themes": "^4.6.1",
+    "@sumi/shared": "*",
+    "codejar": "^5.0.0",
+    "react": "^19.3.1"
+  }
+}
