@@ -14,6 +14,8 @@ export const tiers = {
   "new-tab": "builtin",
   search: "builtin",
   "find-in-page": "builtin",
+  share: "builtin",
+  pip: "builtin",
   history: "builtin",
   downloads: "builtin",
   zoom: "builtin",

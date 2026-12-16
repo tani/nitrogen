@@ -1,4 +1,8 @@
 import { ipcRenderer as i, contextBridge as b } from "electron";
+import { watchVideos } from "./pipGuest.ts";
+
+if (process.isMainFrame && process.argv.includes("--sumi-pip")) watchVideos();
+
 if (process.isMainFrame && process.argv.includes("--sumi-nostr") && location.protocol === "https:")
   b.exposeInMainWorld("nostr", {
     getPublicKey: () => i.invoke("nostr"),

@@ -116,6 +116,7 @@ function sendTo(win: ShellWindow) {
           loading,
           failure,
           muted,
+          video,
           translation,
           sleepEnabled,
           iconVersion,
@@ -127,6 +128,7 @@ function sendTo(win: ShellWindow) {
         }) => ({
           sleeping: !v,
           audible: v?.webContents.isCurrentlyAudible(),
+          video,
           muted,
           loading,
           failure,

@@ -18,6 +18,7 @@ flowchart LR
 - [メインプロセス](apps/desktop/main.ts) がタブと永続データの正本を持つ。[ウィンドウ管理](apps/desktop/windows.ts) は各 `BrowserWindow` に属するタブと表示順を管理する。
 - [React シェル](apps/ui/main.tsx) はローカルの UI。アドレス欄の編集中の値や開いているパネルを管理する。操作は [preload](apps/desktop/preload.ts) が公開する `window.host.run` 経由で送る。メイン側は登録済みウィンドウのメインフレームからの要求だけを受け付け、各ウィンドウにそのウィンドウのタブを含む状態を返す。
 - [閲覧ページ](apps/desktop/pages.ts) はシェルとは別の `WebContentsView`。サンドボックスとコンテキスト分離を有効にし、Node.js 統合を無効にする。[ゲスト用 preload](apps/desktop/guest.ts) は必要なときだけ入力・再生の検知や Nostr の限定 API を提供する。シェルの IPC は公開しない。
+- [PiP](apps/desktop/pip.ts) はメインフレームの [動画状態](apps/desktop/pipGuest.ts) だけを受け取り、利用者の操作時に隔離ワールドから Chromium の PiP API を呼ぶ。動画データを転送しない。[共有](apps/desktop/share.ts) はメイン側で表示中の URL またはコンテキストメニューの対象を取得し、明示的な操作でのみ共有メニューを開く。
 - [翻訳](packages/translate/index.ts) は隔離ワールドで本文を抽出・置換する。モデル推論は [専用ワーカー](packages/translate/worker.ts) で実行し、閲覧ページにモデルやファイルシステムへのアクセスを与えない。
 
 ## 拡張の3層

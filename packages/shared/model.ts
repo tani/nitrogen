@@ -12,6 +12,7 @@ export interface Tab extends Record<Flag, boolean> {
   sleeping?: boolean;
   muted?: boolean;
   audible?: boolean;
+  video?: "ready" | "pip";
   loading?: boolean;
   failure?: string;
   notice?: string;
@@ -59,6 +60,8 @@ type Command =
   | ["binding", Action | null, "record" | "clear" | "reset"]
   | ["hardReload" | "stop" | "retry" | "zoomIn" | "zoomOut" | "zoomReset"]
   | ["find", number, "open" | "next" | "previous" | "close" | { text: string }]
+  | ["share", number, { x: number; y: number }]
+  | ["pip", number]
   | ["translate", number]
   | ["rest"]
   | ["favicon", number, number]

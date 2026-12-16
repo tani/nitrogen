@@ -89,13 +89,14 @@ export function Stacks({ tabs, active }: Pick<State, "tabs" | "active">) {
             {...source(t)}
             ref={active === t.id ? current : undefined}
             aria-current={active === t.id}
-            aria-label={`${t.title}${container}${sleeping ? "、休止中" : ""}${audio}`}
+            aria-label={`${t.title}${container}${sleeping ? "、休止中" : ""}${audio}${t.video === "pip" ? "、ピクチャ・イン・ピクチャ" : ""}`}
             data-sleeping={sleeping}
             title={sleeping ? "休止中 · " + t.u : t.u}
             onClick={() => run("show", t.id)}
           >
             {extensions.favicon && <Favicon tab={t} />}
             <span className={css.title}>{t.title}</span>
+            {t.video === "pip" && <Icon name="pip" size={14} />}
             {extensions.containers && <Icon name={containers[t.c]} size={14} />}
           </button>
           {audio && (

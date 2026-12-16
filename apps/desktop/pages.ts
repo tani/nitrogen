@@ -129,6 +129,7 @@ export default function pages({
     const args = [];
     if (enabled.nostr && c !== "private") args.push("--sumi-nostr");
     if (enabled["tab-sleep"]) args.push("--sumi-tab-sleep");
+    if (enabled.pip) args.push("--sumi-pip");
     const v = new WebContentsView({
       webPreferences: {
         session: s,
@@ -151,7 +152,7 @@ export default function pages({
         return;
       create(t.owner, dest.href, c, {}, true);
     }
-    if (enabled["page-menu"]) pageMenu(wc, () => t.owner, keys, t, background, enabled.downloads);
+    if (enabled["page-menu"]) pageMenu(wc, () => t.owner, keys, t, background, enabled);
     host.mount(t, wc);
     win.contentView.addChildView(v);
     if (process.platform !== "darwin") wc.setIgnoreMenuShortcuts(true);

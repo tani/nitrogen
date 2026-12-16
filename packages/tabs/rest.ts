@@ -13,7 +13,14 @@ interface RestView {
 interface RestTab<V extends RestView> extends Partial<
   Pick<
     LiveTab,
-    "sleepEnabled" | "translation" | "persistent" | "protected" | "dirty" | "history" | "hiddenAt"
+    | "sleepEnabled"
+    | "translation"
+    | "persistent"
+    | "protected"
+    | "dirty"
+    | "history"
+    | "hiddenAt"
+    | "video"
   >
 > {
   v: V | null;
@@ -31,6 +38,7 @@ export function eligible<V extends RestView>(t: RestTab<V>) {
     !t.persistent &&
     !t.protected &&
     !t.dirty &&
+    t.video !== "pip" &&
     !wc.isCurrentlyAudible() &&
     !wc.isBeingCaptured() &&
     !wc.isLoadingMainFrame() &&

@@ -62,6 +62,8 @@ export const commands = {
   zoomOut: command("縮小", "Mod+-", "zoom"),
   zoomReset: command("実際のサイズ", "Mod+0", "zoom"),
   site: command("サイト情報"),
+  share: command("ページを共有…", "Mod+Shift+S", "share"),
+  pip: command("ピクチャ・イン・ピクチャ", "Mod+Shift+P", "pip"),
   personal: command("個人コンテナで開く", "", "containers"),
   work: command("仕事コンテナで開く", "", "containers"),
   private: command("一時コンテナで開く", "", "containers"),

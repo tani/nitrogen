@@ -51,6 +51,7 @@ export function installMenu(
         ...items("newTab", "window", "reopen"),
         separator,
         ...items("closeTab", "closeWindow"),
+        ...items("share"),
         ...(extensions.downloads ? [separator, ...items("savePage", "pdf", "print")] : []),
       ],
     },
@@ -64,7 +65,7 @@ export function installMenu(
         key("stop") === "Escape" ? { ...item("stop"), accelerator: undefined } : item("stop"),
         ...(extensions.translate ? [{ ...item("translate"), type: "checkbox" as const }] : []),
         separator,
-        ...items("zoomIn", "zoomOut", "zoomReset", "fullscreen"),
+        ...items("zoomIn", "zoomOut", "zoomReset", "pip", "fullscreen"),
       ],
     },
     { label: "移動", submenu: navigation },
@@ -116,6 +117,12 @@ export function updateMenu(win: ShellWindow, books: string[], extensions: Extens
     if (available(id, extensions)) command(id).enabled = !!tab;
   }
   command("stop").enabled = !!tab?.loading;
+  if (extensions.share) command("share").enabled = !!tab && !tab.failure;
+  if (extensions.pip) {
+    command("pip").enabled = !!tab?.video;
+    command("pip").label =
+      tab?.video === "pip" ? "ピクチャ・イン・ピクチャを終了" : commands.pip.label;
+  }
   if (extensions["find-in-page"]) {
     command("find").enabled = !!tab;
     command("findNext").enabled = !!tab?.find;

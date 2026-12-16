@@ -6,12 +6,16 @@ import { loadContent, type Content } from "./content.ts";
 import { activateLibrary } from "./library.ts";
 import { activateFind } from "./find.ts";
 import { activateHistory } from "./history.ts";
+import { activateShare } from "./share.ts";
+import { activatePip } from "./pip.ts";
 import type { Context, ExtensionHost } from "./extensions.ts";
 
 export async function activate(host: ExtensionHost, ctx: Context) {
   const { enabled, send, sendTo, tabs } = ctx;
   if (enabled["find-in-page"]) activateFind(host, sendTo);
   if (enabled.history) activateHistory(host, ctx);
+  if (enabled.share) activateShare(host);
+  if (enabled.pip) activatePip(host, sendTo);
   if (enabled.zoom) {
     const levels = [25, 33, 50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300, 400, 500];
     function zoom(tab: Context["tabs"][number] | undefined, direction: number) {

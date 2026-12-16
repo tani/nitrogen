@@ -52,6 +52,7 @@ const fake = {
     },
   },
 };
+assert(!sweep([{ ...fake, video: "pip", hiddenAt: 0 }], delay + 1));
 assert(!sweep([fake], 0));
 assert(!sweep([fake], delay - 1));
 fake.sleepEnabled = false;

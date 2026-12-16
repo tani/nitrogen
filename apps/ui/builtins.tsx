@@ -1,6 +1,8 @@
 import { lazy, useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { containerNames, panelNames } from "@sumi/shared/chrome";
 import { Icon, containers } from "@sumi/shared/Icon";
+import { commands } from "@sumi/shared/commands";
+import { shortcut } from "./Settings";
 import { Switch } from "@sumi/shared/Switch";
 import { run, type MenuAction, type State, type Tab } from "@sumi/shared/model";
 import { Favicon } from "@sumi/tabs/Favicon";
@@ -45,6 +47,13 @@ const toolbar = (
       invoke: (tab: Tab) => run("find", tab.id, "open"),
       Button: FindButton,
     },
+    {
+      id: "pip",
+      action: "pip",
+      invoke: (tab: Tab) => tab.video && run("pip", tab.id),
+      Button: PictureInPicture,
+    },
+    { id: "share", action: "share", invoke: share, Button: Share },
     { id: "bookmarks", action: "book", invoke: () => run("book"), Button: Bookmark },
   ] as const
 ).filter(({ id }) => extensions[id]);
@@ -109,6 +118,44 @@ interface ToolProps {
   tab: Tab;
   state: State;
   onClick: () => void;
+}
+
+function share(tab: Tab) {
+  const button = document.getElementById("share");
+  if (!button || tab.failure) return;
+  const { left, bottom } = button.getBoundingClientRect();
+  return run("share", tab.id, { x: Math.round(left), y: Math.round(bottom + 4) });
+}
+
+function Share({ state, tab, onClick }: ToolProps) {
+  return (
+    <button
+      id="share"
+      aria-label="ページを共有"
+      aria-haspopup="menu"
+      title={["ページを共有", shortcut(state, "share")].filter(Boolean).join(" · ")}
+      disabled={!!tab.failure}
+      onClick={onClick}
+    >
+      <Icon name="share" />
+    </button>
+  );
+}
+
+function PictureInPicture({ state, tab, onClick }: ToolProps) {
+  if (!tab.video) return null;
+  const active = tab.video === "pip";
+  const label = active ? "ピクチャ・イン・ピクチャを終了" : commands.pip.label;
+  return (
+    <button
+      aria-label={commands.pip.label}
+      aria-pressed={active}
+      title={[label, shortcut(state, "pip")].filter(Boolean).join(" · ")}
+      onClick={onClick}
+    >
+      <Icon name="pip" />
+    </button>
+  );
 }
 
 function Translate({ tab, onClick }: ToolProps) {

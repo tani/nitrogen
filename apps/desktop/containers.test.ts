@@ -10,6 +10,7 @@ import { _electron, type ElectronApplication, type JSHandle, type Page } from "p
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vite-plus/test";
 import type { MenuAction, Tab } from "@sumi/shared/model";
 import type { ShellWindow } from "@sumi/tabs";
+import { shareableURL } from "./share.ts";
 
 // The page reports the HttpOnly cookie the server actually received, independently of the shell.
 let site: string, other: string;
@@ -47,6 +48,22 @@ const server = createServer((req, res) => {
     <body data-cookie="${account}" data-method="${req.method}">
     <ins class="adsbygoogle">ad</ins>
     ${path === "/find" ? "<p>東京 京都 東京 大阪 東京</p>" : ""}
+    ${
+      path === "/video"
+        ? `<video id="movie" width="320" height="180" muted autoplay playsinline></video>
+      <script>
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        const movie = document.querySelector("video");
+        movie.srcObject = canvas.captureStream(10);
+        function draw() {
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          requestAnimationFrame(draw);
+        }
+        draw();
+      </script>`
+        : ""
+    }
     ${login ? `<script>localStorage.account='${login}'</script>` : ""}
     <a id="link" href="${site}/link">link</a>
     <a id="popup" href="${site}/popup" target="_blank">popup</a>
@@ -97,6 +114,19 @@ test("休止からの選択復帰は全履歴を保ち、別URLでの再利用�
   expect(result.back).toBe(site + "/inbox");
   expect(result.forward).toBe(site + "/new");
   expect(result.accounts).toEqual(["work", "private", "work"]);
+});
+
+test("共有するリンクは認証情報なしの HTTP(S) に限り、クエリとフラグメントを保持する", () => {
+  const url = "https://example.org/a?b=1#part";
+  expect(shareableURL(url)).toBe(url);
+  for (const value of [
+    "https://user:secret@example.org/",
+    "file:///tmp/x",
+    "javascript:alert(1)",
+    "",
+  ]) {
+    expect(shareableURL(value)).toBeUndefined();
+  }
 });
 
 describe("Electron", () => {
@@ -208,6 +238,8 @@ describe("Electron", () => {
     await expect(run("book")).rejects.toThrow("Unavailable command");
     await expect(run("rest")).rejects.toThrow("Unavailable command");
     await expect(run("find", 1, "open")).rejects.toThrow("Unavailable command");
+    await expect(run("share", 1, { x: 0, y: 0 })).rejects.toThrow("Unavailable command");
+    await expect(run("pip", 1)).rejects.toThrow("Unavailable command");
     await expect(run("new", site, "work")).rejects.toThrow("Unavailable container");
     await expect(run("policy", 1, "persistent")).rejects.toThrow("Unavailable policy");
     await enter(site + "/next");
@@ -364,6 +396,60 @@ describe("Electron", () => {
       },
       { keyCode, shift },
     );
+
+  test("ピクチャ・イン・ピクチャは元の動画を維持し、タブ切替と小窓の終了を反映する", async () => {
+    await launch();
+    const id = await open("/video", "private");
+    const button = page.getByRole("button", { name: "ピクチャ・イン・ピクチャ", exact: true });
+    await button.waitFor();
+    expect(await guest("typeof window.sumiVideo")).toBe("undefined");
+    await guest(`const second = document.createElement('video');
+      second.width = 640;
+      second.muted = true;
+      second.srcObject = movie.srcObject;
+      document.body.append(second)`);
+    await expect.poll(() => guest("second.videoWidth")).toBeGreaterThan(0);
+    await button.click();
+    const showing = () => guest("document.pictureInPictureElement === movie");
+    await expect.poll(showing).toBe(true);
+    await expect.poll(() => button.getAttribute("aria-pressed")).toBe("true");
+    await open("/other", "work");
+    await button.waitFor({ state: "detached" });
+    await run("rest");
+    await page.getByRole("button", { name: /video、一時.*ピクチャ・イン・ピクチャ/ }).click();
+    expect(await current(site + "/video", "private")).toBe(id);
+    expect(await showing()).toBe(true);
+    await shortcut("P", true);
+    await expect.poll(showing).toBe(false);
+    await expect.poll(() => button.getAttribute("aria-pressed")).toBe("false");
+    await menu("pip");
+    await expect.poll(showing).toBe(true);
+    await guest("document.exitPictureInPicture()");
+    await expect.poll(() => button.getAttribute("aria-pressed")).toBe("false");
+    await guest("second.remove(); movie.disablePictureInPicture = true");
+    await button.waitFor({ state: "detached" });
+    await guest("movie.disablePictureInPicture = false");
+    await button.waitFor();
+    await guest("movie.remove()");
+    await button.waitFor({ state: "detached" });
+  });
+
+  test("共有・ピクチャ・イン・ピクチャを無効にすると動画ページでも個別の操作を提供しない", async () => {
+    await launch("--disable-sumi-extensions=share,pip");
+    const id = await open("/video", "personal");
+    await expect.poll(() => guest("movie.readyState")).toBeGreaterThan(0);
+    expect(
+      await page.getByRole("button", { name: /ページを共有|ピクチャ・イン・ピクチャ/ }).count(),
+    ).toBe(0);
+    await expect(run("share", id, { x: 0, y: 0 })).rejects.toThrow("Unavailable command");
+    await expect(run("pip", id)).rejects.toThrow("Unavailable command");
+    if (process.platform === "darwin")
+      expect(
+        await app.evaluate(({ Menu }) =>
+          ["share", "pip"].some((id) => !!Menu.getApplicationMenu()?.getMenuItemById(id)),
+        ),
+      ).toBe(false);
+  });
 
   test("ページにフォーカスがある状態からショートカットで検索し、完了でページに戻る", async () => {
     await launch();

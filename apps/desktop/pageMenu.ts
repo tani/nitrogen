@@ -2,6 +2,9 @@ import { clipboard, Menu, type MenuItemConstructorOptions, type WebContents } fr
 import { commands, type Action } from "@sumi/shared/commands.ts";
 import type { LiveTab, ShellWindow } from "@sumi/tabs";
 import type { shortcuts } from "./shortcuts.ts";
+import type { Extensions } from "@sumi/shared/extensions.ts";
+import { share, shareableURL } from "./share.ts";
+import { togglePip } from "./pip.ts";
 
 export function pageMenu(
   wc: WebContents,
@@ -9,7 +12,7 @@ export function pageMenu(
   keys: ReturnType<typeof shortcuts>,
   tab?: LiveTab,
   openLink?: (link: string) => void,
-  downloads = false,
+  enabled?: Extensions,
 ) {
   wc.on("context-menu", (_, p) => {
     const win = owner();
@@ -35,11 +38,25 @@ export function pageMenu(
       if (/^https?:\/\//i.test(p.linkURL) && openLink)
         add("リンクを新しいタブで開く", () => openLink(p.linkURL));
       add("リンクをコピー", () => clipboard.writeText(p.linkURL));
+      const url = enabled?.share && shareableURL(p.linkURL);
+      if (url) add("リンクを共有…", () => share(win, { url }));
+    }
+    if (
+      tab?.video &&
+      enabled?.pip &&
+      p.mediaType === "video" &&
+      p.frame === wc.mainFrame &&
+      (p.mediaFlags.canShowPictureInPicture || p.mediaFlags.isShowingPictureInPicture)
+    ) {
+      const label = p.mediaFlags.isShowingPictureInPicture
+        ? "ピクチャ・イン・ピクチャを終了"
+        : commands.pip.label;
+      add(label, () => togglePip(tab, true));
     }
     if (tab && p.hasImageContents) {
       add("画像をコピー", () => wc.copyImageAt(p.x, p.y));
       if (p.srcURL) add("画像のアドレスをコピー", () => clipboard.writeText(p.srcURL));
-      if (downloads && /^(https?:|blob:|data:image\/)/i.test(p.srcURL))
+      if (enabled?.downloads && /^(https?:|blob:|data:image\/)/i.test(p.srcURL))
         add("画像を保存…", () => wc.downloadURL(p.srcURL));
     }
     const flags = p.editFlags;
@@ -52,6 +69,8 @@ export function pageMenu(
         action("cut", flags.canCut);
       }
       action("copy", flags.canCopy);
+      if (enabled?.share && !p.isEditable && p.selectionText && flags.canCopy)
+        add("選択したテキストを共有…", () => share(win, { text: p.selectionText }));
       if (p.isEditable) {
         action("paste", flags.canPaste);
         action("pasteAndMatchStyle", flags.canPaste);
@@ -62,8 +81,9 @@ export function pageMenu(
       action("forward", wc.navigationHistory.canGoForward());
       action(tab.loading ? "stop" : "reload");
       add("ページのアドレスをコピー", () => clipboard.writeText(wc.getURL()));
+      if (enabled?.share) action("share");
       action("selectAll");
-      if (downloads) {
+      if (enabled?.downloads) {
         items.push({ type: "separator" });
         action("savePage");
         action("pdf");
