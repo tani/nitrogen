@@ -1,6 +1,6 @@
 # Sumi の開発ガイド
 
-このリポジトリ全体に適用する。利用方法は [README.md](README.md)、機能の配置と権限境界は [ARCHTECTURE.md](ARCHTECTURE.md) を参照する。
+このリポジトリ全体に適用する。利用方法は [README.md](README.md)、機能の配置と権限境界は [ARCHITECTURE.md](ARCHITECTURE.md) を参照する。
 
 ## 着手時
 
