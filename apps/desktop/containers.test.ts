@@ -855,26 +855,47 @@ describe("Electron", () => {
     await current(site + "/after", "work");
   });
 
-  test("コンテナ別の履歴とアドレス候補は一時タブを記録せず、削除を反映する", async () => {
+  test("アドレス欄と新規タブの検索欄には閲覧履歴を出さず、履歴画面では検索・削除できる", async () => {
     await launch();
     await open("/secret", "private");
     await open("/office", "work");
-    const first = await open("/walk", "personal");
+    const first = await open("/sidewalk", "personal");
+    await enter(site + "/walk");
+    await current(site + "/walk", "personal");
     await open("/other", "personal");
     const address = page.locator("#address input");
-    await address.fill("walk");
-    await page.getByRole("option", { name: /タブに切り替え/ }).waitFor();
+    async function checkSuggestions() {
+      await address.fill("walk");
+      await page.getByRole("option", { name: /タブに切り替え/ }).waitFor();
+      expect(
+        await page
+          .getByRole("listbox", { name: "アドレス候補" })
+          .getByRole("option")
+          .allTextContents(),
+      ).toEqual([expect.stringContaining(site + "/walk")]);
+    }
+    await checkSuggestions();
+    await menu("newTab");
+    await page.getByRole("button", { name: "開く", exact: true }).waitFor();
+    await checkSuggestions();
     await address.press("ArrowDown");
     await address.press("Enter");
     expect(await current(site + "/walk", "personal")).toBe(first);
     await page.getByRole("button", { name: "履歴", exact: true }).click();
     const history = page.getByLabel("履歴を検索");
     await history.fill("walk");
+    await page.locator(`main button[title="${site}/sidewalk"]`).waitFor();
+    await history.fill("/walk");
+    await page.locator(`main button[title="${site}/sidewalk"]`).waitFor({ state: "hidden" });
     await page.locator(`main button[title="${site}/walk"]`).waitFor();
     await page.getByRole("button", { name: "削除", exact: true }).click();
     await page.getByText("一致する履歴はありません。").waitFor();
     const saved = JSON.parse(await readFile(join(profile, "library.json"), "utf8")).history;
-    expect(saved.map((v: { u: string }) => v.u)).toEqual([site + "/other", site + "/office"]);
+    expect(saved.map((v: { u: string }) => v.u)).toEqual([
+      site + "/other",
+      site + "/sidewalk",
+      site + "/office",
+    ]);
   });
 
   test("サイトの権限をオリジンに限定し、選択したコンテナだけのデータを消去する", async () => {

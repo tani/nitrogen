@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { app } from "electron";
-import { historyPageSize, suggestionLimit, type Visit } from "@sumi/shared/history.ts";
+import { historyPageSize, type Visit } from "@sumi/shared/history.ts";
 import type { Context, ExtensionHost } from "./extensions.ts";
 
 const capacity = 1000;
@@ -65,25 +65,21 @@ export function activateHistory(host: ExtensionHost, { db, enabled, save }: Cont
   host.command("history", (_, c, request) => {
     if (!allowed(c) || typeof request?.query !== "string") throw Error("Invalid history query");
     const { page } = request;
+    if (!Number.isSafeInteger(page) || page < 0) throw Error("Invalid history page");
     const needle = request.query.trim().toLowerCase();
-    if (page !== "suggest" && (!Number.isSafeInteger(page) || page < 0))
-      throw Error("Invalid history page");
-    const distinct = page === "suggest" ? new Set<string>() : undefined;
-    let skip = page === "suggest" ? 0 : page * historyPageSize;
-    // One extra row tells the panel whether there is a next page.
-    const limit = distinct ? suggestionLimit : historyPageSize + 1;
+    let skip = page * historyPageSize;
     const results: Visit[] = [];
     for (const v of visits) {
-      if (v.c !== c || distinct?.has(v.u)) continue;
+      if (v.c !== c) continue;
       if (needle && !v.title.toLowerCase().includes(needle) && !v.u.toLowerCase().includes(needle))
         continue;
       if (skip > 0) {
         skip--;
         continue;
       }
-      distinct?.add(v.u);
       results.push(v);
-      if (results.length === limit) break;
+      // One extra row tells the panel whether there is a next page.
+      if (results.length > historyPageSize) break;
     }
     return JSON.stringify(results);
   });

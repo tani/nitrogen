@@ -9,7 +9,7 @@ import {
   type RefObject,
 } from "react";
 import { containerNames } from "@sumi/shared/chrome";
-import { historyPageSize, suggestionLimit, type Visit } from "@sumi/shared/history";
+import { historyPageSize, type Visit } from "@sumi/shared/history";
 import { Icon } from "@sumi/shared/Icon";
 import { EmptyState } from "@sumi/shared/ui/EmptyState";
 import { ListRow } from "@sumi/shared/ui/ListRow";
@@ -18,34 +18,22 @@ import { run, type Panel, type State, type Tab } from "@sumi/shared/model";
 import { matches as shortcutMatches } from "./Settings";
 import css from "./History.module.css";
 
-function useVisits(
-  box: Tab["c"],
-  query: string,
-  page: number | "suggest" | undefined,
-  version?: number,
-) {
-  const [result, setResult] = useState<{
-    box: Visit["c"];
-    query: string;
-    page: number | "suggest";
-    visits: Visit[];
-  }>();
+function useVisits(box: Visit["c"], query: string, page: number | undefined, version?: number) {
+  const [result, setResult] = useState<{ query: string; page: number; visits: Visit[] }>();
   useEffect(() => {
-    if (!window.host.extensions.history || box === "private" || page === undefined) {
+    if (page === undefined) {
       setResult(undefined);
       return;
     }
     let cancelled = false;
     run("history", box, { query, page }).then((data) => {
-      if (!cancelled && data) setResult({ box, query, page, visits: JSON.parse(data) });
+      if (!cancelled && data) setResult({ query, page, visits: JSON.parse(data) });
     });
     return () => {
       cancelled = true;
     };
   }, [box, query, page, version]);
-  // While typing, the previous matches can still be narrowed locally until IPC replies.
-  if (result?.box === box && result.page === page && (page === "suggest" || result.query === query))
-    return result.visits;
+  if (result?.query === query && result.page === page) return result.visits;
 }
 
 export function History({ state, launch, box = "personal" }: Panel) {
@@ -144,7 +132,8 @@ function VisitList({ state, launch, box }: Panel & { box: Visit["c"] }) {
   );
 }
 
-const labels = { window: "タブに切り替え", bookmark: "ブックマーク", history: "履歴" };
+const suggestionLimit = 8;
+const labels = { window: "タブに切り替え", bookmark: "ブックマーク" };
 interface Suggestion {
   kind: keyof typeof labels;
   u: string;
@@ -152,7 +141,7 @@ interface Suggestion {
   tabId?: number;
 }
 
-function matches(state: State, box: Tab["c"], query: string, history?: Visit[]) {
+function matches(state: State, box: Tab["c"], query: string) {
   const options: Suggestion[] = [];
   if (!query) return options;
   const seen = new Set<string>();
@@ -168,13 +157,7 @@ function matches(state: State, box: Tab["c"], query: string, history?: Visit[]) 
   }
   for (const u of state.books) {
     add("bookmark", u);
-    if (options.length === suggestionLimit) return options;
-  }
-  if (history) {
-    for (const v of history) {
-      add("history", v.u, v.title);
-      if (options.length === suggestionLimit) break;
-    }
+    if (options.length === suggestionLimit) break;
   }
   return options;
 }
@@ -190,8 +173,7 @@ export function useSuggestions({ tab, box, address, state }: AddressProps) {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string>();
   const popup = useRef<HTMLDivElement>(null);
-  const history = useVisits(box, query, query ? "suggest" : undefined, state.historyVersion);
-  const options = matches(state, box, query, history);
+  const options = matches(state, box, query);
   const visible = options.length > 0;
   const active = options.findIndex((item) => item.u === selected);
   const dismiss = useCallback(() => {

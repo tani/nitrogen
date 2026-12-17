@@ -13,9 +13,8 @@ export interface HistoryState {
 }
 
 export type HistoryCommand =
-  | ["history", Visit["c"], { query: string; page: number | "suggest" }]
+  | ["history", Visit["c"], { query: string; page: number }]
   | ["forget", Visit["c"], string]
   | ["suggestions", number];
 
 export const historyPageSize = 50;
-export const suggestionLimit = 8;
