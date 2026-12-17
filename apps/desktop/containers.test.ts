@@ -28,6 +28,17 @@ const server = createServer((req, res) => {
     res.destroy();
     return;
   }
+  if (path === "/landing") {
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    res.end(`<!doctype html><title>Landing</title>
+      <a id="start" href="${site}/login-page?from=landing#start" target="_blank" rel="noreferrer"><span>今すぐはじめる</span></a>
+      <a id="paper" href="/paper" target="_blank" rel="noopener">論文</a>
+      <button id="contact" onclick="window.open('${site}/contact', '_blank'); window.open('/extra')">お問い合わせ</button>
+      <button id="faq" onclick="this.setAttribute('aria-expanded', 'true')">FAQ</button>
+      <a id="unsafe" target="_blank" href="file:///invalid">外部ファイル</a>
+      <form method="post" target="_blank" action="/submit"><button id="submit">送信</button></form>`);
+    return;
+  }
   if (path === "/scripts") {
     res.writeHead(200, { "Content-Type": "text/html" });
     res.end(`<a id="install" href="/reader.user.js?v=1">Install</a>
@@ -941,6 +952,52 @@ describe("Electron", () => {
     await page.getByRole("button", { name: "再試行" }).click();
     await current(site + "/offline", "personal");
     await expect.poll(() => win.evaluate((w) => w.current!.v!.getVisible())).toBe(true);
+  });
+
+  test("別窓のリンクとボタンは再利用先がなくても元のコンテナで新しいタブを1件だけ開く", async () => {
+    await launch();
+    await login("work");
+    const source = await open("/landing", "work", other);
+    await clickGuest("faq");
+    await expect
+      .poll(() => guest("document.querySelector('#faq').getAttribute('aria-expanded')"))
+      .toBe("true");
+    for (const [id, target] of [
+      ["start", site + "/login-page?from=landing#start"],
+      ["contact", site + "/contact"],
+      ["paper", other + "/paper"],
+    ]) {
+      await clickGuest(id);
+      const opened = await current(target, "work");
+      expect(opened).not.toBe(source);
+      expect(await page.locator("details button[aria-current]").count()).toBe(3);
+      if (id !== "paper") await account("work");
+      await run("close", opened);
+      await current(other + "/landing", "work");
+      expect(await guest("document.querySelector('#faq').getAttribute('aria-expanded')")).toBe(
+        "true",
+      );
+    }
+  });
+
+  test("自動ポップアップや非 HTTP、別窓 POST は開かず、キーボードで開くリンクは一時タブを維持する", async () => {
+    await launch();
+    const source = await open("/landing", "private");
+    await guest("window.open('/automatic', '_blank'); true");
+    await clickGuest("unsafe");
+    await clickGuest("submit");
+    await guest("document.querySelector('#paper').focus()");
+    await win.evaluate((w) => {
+      const wc = w.current!.v!.webContents;
+      wc.focus();
+      for (const type of ["keyDown", "char", "keyUp"] as const)
+        wc.sendInputEvent({ type, keyCode: "Enter" });
+    });
+    const next = await current(site + "/paper", "private");
+    expect(next).not.toBe(source);
+    expect(await page.locator("details button[aria-current]").count()).toBe(2);
+    await run("close", next);
+    expect(await current(site + "/landing", "private")).toBe(source);
   });
 
   test("修飾クリックと中クリックで元ページを残し同じコンテナのタブを開く", async () => {

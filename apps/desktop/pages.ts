@@ -1,7 +1,6 @@
 import { WebContentsView, session, systemPreferences } from "electron";
 import path from "node:path";
 import { url } from "@sumi/shared";
-import { scriptLink } from "@sumi/scripts/discovery.ts";
 import { container, type LiveTab, type ShellWindow } from "@sumi/tabs";
 import * as policy from "@sumi/tabs/policy.ts";
 import type { Extensions } from "@sumi/shared/extensions.ts";
@@ -166,8 +165,7 @@ export default function pages({
     if (enabled["tab-sleep"]) args.push("--sumi-tab-sleep");
     if (enabled.pip) args.push("--sumi-pip");
     if (enabled.rss) args.push("--sumi-rss");
-    const scripts = enabled.userscripts && c !== "private";
-    if (scripts) args.push("--sumi-userscripts");
+    if (enabled.userscripts && c !== "private") args.push("--sumi-userscripts");
     const v = new WebContentsView({
       webPreferences: {
         session: s,
@@ -203,7 +201,27 @@ export default function pages({
     host.mount(t, wc);
     win.contentView.addChildView(v);
     if (process.platform !== "darwin") wc.setIgnoreMenuShortcuts(true);
+    // Electron's window-open disposition alone cannot distinguish a click from
+    // an unsolicited window.open(). Allow one new tab per recent activation.
+    let openUntil = 0;
+    wc.on("before-mouse-event", (_, input) => {
+      if (input.type === "mouseUp" && (input.button === "left" || input.button === "middle"))
+        openUntil = performance.now() + 1000;
+    });
+    wc.on("before-input-event", (event, input) => {
+      if (event.defaultPrevented || input.isAutoRepeat || input.isComposing) return;
+      if (
+        (input.type === "keyDown" && input.key === "Enter") ||
+        (input.type === "keyUp" && input.code === "Space")
+      )
+        openUntil = performance.now() + 1000;
+    });
+    wc.on("did-navigate", () => {
+      openUntil = 0;
+    });
     wc.setWindowOpenHandler(({ url: link, postBody, disposition }) => {
+      const activated = performance.now() < openUntil && t.owner.current === t && v.getVisible();
+      openUntil = 0;
       const dest = policy.destination(t, link);
       if (dest === "new" || (dest === "current" && !postBody && disposition === "background-tab")) {
         queueTab(t, link, disposition === "background-tab");
@@ -213,7 +231,7 @@ export default function pages({
           setImmediate(() => {
             if (policy.target(tabs, c, link) === reuse) visit(reuse, link);
           });
-        else if (scripts && scriptLink(link)) queueTab(t, link);
+        else if (activated) queueTab(t, link);
       }
       return { action: "deny" };
     });
