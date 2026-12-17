@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import { run, type Tab } from "@sumi/shared/model";
-import { Icon } from "@sumi/shared/Icon";
+import { run, type Tab } from "@nitrogen-browser/shared/model";
+import { Icon } from "@nitrogen-browser/shared/Icon";
 import css from "./Favicon.module.css";
 export function Favicon({ tab }: { tab: Tab }) {
   const [src, set] = useState<string>();

@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef, useState, type DragEvent } from "react";
 import { Favicon } from "./Favicon";
-import { containerNames } from "@sumi/shared/chrome";
-import { Icon, containers } from "@sumi/shared/Icon";
-import { run, type State, type Tab } from "@sumi/shared/model";
-import type { TabDrop } from "@sumi/shared/tabActions";
+import { containerNames } from "@nitrogen-browser/shared/chrome";
+import { Icon, containers } from "@nitrogen-browser/shared/Icon";
+import { run, type State, type Tab } from "@nitrogen-browser/shared/model";
+import type { TabDrop } from "@nitrogen-browser/shared/tabActions";
 import css from "./Stacks.module.css";
 
 export function Stacks({ tabs, active }: Pick<State, "tabs" | "active">) {
@@ -30,7 +30,7 @@ export function Stacks({ tabs, active }: Pick<State, "tabs" | "active">) {
       onDragStart(e: DragEvent) {
         drag.current = { tab, stack, source: e.currentTarget };
         e.dataTransfer.effectAllowed = "move";
-        e.dataTransfer.setData("application/x-sumi-tab", String(tab.id));
+        e.dataTransfer.setData("application/x-nitrogen-browser-tab", String(tab.id));
       },
       onDragEnd: endDrag,
     };

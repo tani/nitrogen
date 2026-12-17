@@ -1,7 +1,7 @@
-import type { Flag } from "@sumi/shared/model";
-import type { LiveTab } from "@sumi/tabs";
-import * as policy from "@sumi/tabs/policy.ts";
-import { updateIdle } from "@sumi/tabs/rest.ts";
+import type { Flag } from "@nitrogen-browser/shared/model";
+import type { LiveTab } from "@nitrogen-browser/tabs";
+import * as policy from "@nitrogen-browser/tabs/policy.ts";
+import { updateIdle } from "@nitrogen-browser/tabs/rest.ts";
 import type { Context } from "./extensions.ts";
 
 export function tabFeatures({ enabled, tabs, db, send, save }: Context) {

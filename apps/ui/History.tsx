@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { containerNames } from "@sumi/shared/chrome";
-import { historyPageSize, type Visit } from "@sumi/shared/history";
-import { EmptyState } from "@sumi/shared/ui/EmptyState";
-import { ListRow } from "@sumi/shared/ui/ListRow";
-import { SearchField } from "@sumi/shared/ui/SearchField";
-import { run, type Panel } from "@sumi/shared/model";
+import { containerNames } from "@nitrogen-browser/shared/chrome";
+import { historyPageSize, type Visit } from "@nitrogen-browser/shared/history";
+import { EmptyState } from "@nitrogen-browser/shared/ui/EmptyState";
+import { ListRow } from "@nitrogen-browser/shared/ui/ListRow";
+import { SearchField } from "@nitrogen-browser/shared/ui/SearchField";
+import { run, type Panel } from "@nitrogen-browser/shared/model";
 import css from "./History.module.css";
 
 function useVisits(box: Visit["c"], query: string, page: number | undefined, version?: number) {

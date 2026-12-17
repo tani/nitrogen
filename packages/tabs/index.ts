@@ -1,8 +1,13 @@
 import type { BrowserWindow, NavigationEntry, Session, WebContentsView } from "electron";
-import type { Tab } from "@sumi/shared/model.ts";
-import type { Action } from "@sumi/shared/commands.ts";
+import type { Tab } from "@nitrogen-browser/shared/model.ts";
+import type { Action } from "@nitrogen-browser/shared/commands.ts";
 import { getDomain } from "tldts";
-import { findBarHeight, hasPreview, sidebarWidth, toolbarHeight } from "@sumi/shared/chrome.ts";
+import {
+  findBarHeight,
+  hasPreview,
+  sidebarWidth,
+  toolbarHeight,
+} from "@nitrogen-browser/shared/chrome.ts";
 
 export interface ShellWindow extends BrowserWindow {
   current?: LiveTab;

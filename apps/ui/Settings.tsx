@@ -1,10 +1,17 @@
 import { useState, type KeyboardEvent } from "react";
-import { actions, available, binding, chord, commands, type Action } from "@sumi/shared/commands";
-import { run, type State } from "@sumi/shared/model";
-import { shortcut } from "@sumi/shared/ui/CommandButton";
-import { SearchField } from "@sumi/shared/ui/SearchField";
-import { SettingsSection } from "@sumi/shared/ui/SettingsSection";
-import { SettingsRow } from "@sumi/shared/ui/SettingsRow";
+import {
+  actions,
+  available,
+  binding,
+  chord,
+  commands,
+  type Action,
+} from "@nitrogen-browser/shared/commands";
+import { run, type State } from "@nitrogen-browser/shared/model";
+import { shortcut } from "@nitrogen-browser/shared/ui/CommandButton";
+import { SearchField } from "@nitrogen-browser/shared/ui/SearchField";
+import { SettingsSection } from "@nitrogen-browser/shared/ui/SettingsSection";
+import { SettingsRow } from "@nitrogen-browser/shared/ui/SettingsRow";
 import { Privacy, SiteInfo } from "./Privacy";
 import css from "./Settings.module.css";
 

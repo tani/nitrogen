@@ -1,5 +1,5 @@
 import { clipboard, dialog, Menu, ShareMenu, shell } from "electron";
-import type { ShellWindow } from "@sumi/tabs";
+import type { ShellWindow } from "@nitrogen-browser/tabs";
 import type { ExtensionHost } from "./extensions.ts";
 
 export function shareableURL(value: string) {

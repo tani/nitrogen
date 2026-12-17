@@ -1,5 +1,5 @@
 import { Script } from "node:vm";
-import type { Script as UserScript } from "@sumi/shared/model.ts";
+import type { Script as UserScript } from "@nitrogen-browser/shared/model.ts";
 import { runtime } from "./runtime.ts";
 import { readMetadata } from "./metadata.ts";
 
@@ -152,7 +152,7 @@ export default function compile({
   const rule = injectionRule(meta, pattern, hasHeader);
   const { matches } = rule;
   const info = {
-    scriptHandler: "Sumi",
+    scriptHandler: "Nitrogen Browser",
     script: { name, version: meta.get("version")?.[0], matches },
   };
   const uses = (m: string) => grants.has(legacy(m)) || grants.has("GM." + m);

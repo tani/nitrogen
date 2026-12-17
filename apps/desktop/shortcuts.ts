@@ -8,9 +8,9 @@ import {
   chord,
   commands,
   type Action,
-} from "@sumi/shared/commands.ts";
-import type { MenuAction } from "@sumi/shared/model";
-import type { ShellWindow } from "@sumi/tabs";
+} from "@nitrogen-browser/shared/commands.ts";
+import type { MenuAction } from "@nitrogen-browser/shared/model";
+import type { ShellWindow } from "@nitrogen-browser/tabs";
 import type { Context } from "./extensions.ts";
 import { installMenu } from "./menu.ts";
 

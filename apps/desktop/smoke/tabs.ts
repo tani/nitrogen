@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import type { LiveTab, ShellWindow } from "@sumi/tabs";
-import * as idle from "@sumi/tabs/rest.ts";
+import type { LiveTab, ShellWindow } from "@nitrogen-browser/tabs";
+import * as idle from "@nitrogen-browser/tabs/rest.ts";
 import { BrowserWindow, type WebContents } from "electron";
 import type { SmokeContext } from "../smoke.ts";
 import { openMenus } from "../tabMenu.ts";

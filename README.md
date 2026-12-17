@@ -1,24 +1,24 @@
-# Sumi 0.10 — Electron browser prototype
+# Nitrogen Browser 0.10 — Electron browser prototype
 
-Linux x86_64 同梱版は展開後に ./sumi を起動。一般的なデスクトップ環境（GTK、NSS、音声ライブラリ、Chromium sandbox 対応）が必要です。root で実行しないでください。
+Linux x86_64 同梱版は展開後に ./nitrogen-browser を起動。一般的なデスクトップ環境（GTK、NSS、音声ライブラリ、Chromium sandbox 対応）が必要です。root で実行しないでください。
 
 ## ページ翻訳（Built with PLaMo）
 
 Web ページのアドレスバー右側で翻訳アイコンを押すと、表示中の本文を日本語に順次置き換えます。同じボタンで処理中は中止、完了後は原文に復元できます。サイトが書き換えた箇所は上書きしません。ページ自身のスクリプトからは訳文も見えます。
 
-[PFN の PLaMo 3 Translate 0.8B](https://huggingface.co/pfnet/plamo-3-translate-0.8b) の [TeamFlaxia による非公式 ONNX 変換](https://huggingface.co/TeamFlaxia/plamo-3-translate-0.8b-onnx) を利用します。初回に [PLaMo Community License](https://plamo.preferredai.jp/info/plamo-community-license-ja) を確認して同意すると、Hugging Face から約 1.05 GB をダウンロードします。モデル本体は配布物に含みません。既定の保存先は Electron の userData 内の plamo-3-0.8b-q4 です。オフライン用には SUMI_PLAMO_DIR に絶対パスを指定し、固定リビジョン 1c8417ee1a72442440ad515b02f99186c81fd08a の tokenizer.json、tokenizer_config.json、onnx/model_q4.onnx をその直下に並べてください。検証に失敗したファイルは削除して再取得してください。
+[PFN の PLaMo 3 Translate 0.8B](https://huggingface.co/pfnet/plamo-3-translate-0.8b) の [TeamFlaxia による非公式 ONNX 変換](https://huggingface.co/TeamFlaxia/plamo-3-translate-0.8b-onnx) を利用します。初回に [PLaMo Community License](https://plamo.preferredai.jp/info/plamo-community-license-ja) を確認して同意すると、Hugging Face から約 1.05 GB をダウンロードします。モデル本体は配布物に含みません。既定の保存先は Electron の userData 内の plamo-3-0.8b-q4 です。オフライン用には NITROGEN_BROWSER_PLAMO_DIR に絶対パスを指定し、固定リビジョン 1c8417ee1a72442440ad515b02f99186c81fd08a の tokenizer.json、tokenizer_config.json、onnx/model_q4.onnx をその直下に並べてください。検証に失敗したファイルは削除して再取得してください。
 
 翻訳モジュールは packages/translate にあります。ページから本文を抽出する処理を隔離ワールドで行い、Electron utilityProcess の onnxruntime-node（CPU、最大4スレッド）で PFML3 プロンプトを使い、KV キャッシュ付きの貪欲復号を行います。翻訳プロセスは一度に1ページを処理し、完了から60秒後に終了します。モデル取得時も翻訳用テキストをサーバーに送信しません。
 
 対象は実行時のメインフレームにある可視テキストノードです。編集欄、コード、数式、翻訳禁止指定、画像、フレーム内部、後から追加された内容は対象外です。インライン装飾の境界で文が分かれる場合があります。1回あたり最大600種類、合計6万 UTF-16 コード単位、単一ノードは1万2千までで、超過部分や生成上限に達した部分は原文が残ります。日本語が主体のページには不要な訳が入る場合があります。
 
-実モデル統合テストは SUMI_PLAMO_DIR に取得済みのディレクトリを指定し、SUMI_TEST_TRANSLATE=1 を付けて npm test を実行してください。
+実モデル統合テストは NITROGEN_BROWSER_PLAMO_DIR に取得済みのディレクトリを指定し、NITROGEN_BROWSER_TEST_TRANSLATE=1 を付けて npm test を実行してください。
 
 ## メモリと配布
 
 「タブ」の葉ボタンで現在のウィンドウのバックグラウンドタブを手動休止できます。表示中・常駐・保護・復元対象・読み込み中・音声再生中・画面キャプチャ中のタブと、入力や再生を検知したタブは除外します。休止するとレンダラーを解放し、タブを再選択したときに履歴から再読み込みします。フォーム、通話、通知や動的な状態の完全な保持は保証されません。作業中のページは先に保護してください。自動休止は既定でオンです。非表示になってから30分後に毎分のチェックで休止します。タブを右クリックして自動休止をオフにすると手動休止からも除外され、休止中なら復帰します。復元対象では設定を保存します。
 
-Linux 配布版の Electron ロケールは ja、en-US、en-GB です。Linux で npm run linux の後、tar -C release -cJf Sumi-linux-x64.tar.xz Sumi-linux で圧縮できます。
+Linux 配布版の Electron ロケールは ja、en-US、en-GB です。Linux で npm run linux の後、tar -C release -cJf nitrogen-browser-linux-x64.tar.xz nitrogen-browser-linux で圧縮できます。
 
 ### Electron 設定の参考資料
 
@@ -38,10 +38,10 @@ Linux 配布版の Electron ロケールは ja、en-US、en-GB です。Linux �
 
 一時コンテナでは拡張を読み込まず、同梱の固定 CSS だけを適用します。外部拡張とユーザースクリプトは対象サイトの本文や入力内容を読み書きできるので、信頼できるものだけを使用してください。
 
-- `npm start -- --disable-sumi-extensions` ですべての拡張を停止して起動。個人セッションで URL を直接開けます。新しいプロファイルにはなりません。
-- `npm start -- --disable-sumi-extensions=rss,nostr,ad-hiding` のように指定すると、選んだ機能だけを停止します。再起動時に指定を外せば元に戻ります。
+- `npm start -- --disable-nitrogen-browser-extensions` ですべての拡張を停止して起動。個人セッションで URL を直接開けます。新しいプロファイルにはなりません。
+- `npm start -- --disable-nitrogen-browser-extensions=rss,nostr,ad-hiding` のように指定すると、選んだ機能だけを停止します。再起動時に指定を外せば元に戻ります。
 - 指定できる名前は `containers`、`tab-policies`、`tab-sleep`、`tab-stacks`、`favicon`、`new-tab`、`search`、`find-in-page`、`share`、`pip`、`history`、`downloads`、`zoom`、`page-menu`、`bookmarks`、`rss`、`userscripts`、`nostr`、`translate`、`adblock`、`scrollbars`、`ad-hiding`、`chrome-extensions`。広告通信遮断を無効にすると広告枠の非表示も停止します。Nostr の同期にはブックマークとユーザースクリプトの両方が必要です。
-- `npm start -- --sumi-chrome-extension=/絶対パス/展開済みディレクトリ` で起動時に1件、個人コンテナだけに読み込みます。`manifest_version: 3`、`name`、`version`、任意の `description`、`content_scripts` に限定。HTTP(S) の `matches` と隔離ワールドの JS・CSS のみ対応し、追加権限、バックグラウンド処理、MAIN ワールド、ストアからのインストールには対応しません。
+- `npm start -- --nitrogen-browser-chrome-extension=/絶対パス/展開済みディレクトリ` で起動時に1件、個人コンテナだけに読み込みます。`manifest_version: 3`、`name`、`version`、任意の `description`、`content_scripts` に限定。HTTP(S) の `matches` と隔離ワールドの JS・CSS のみ対応し、追加権限、バックグラウンド処理、MAIN ワールド、ストアからのインストールには対応しません。
 
 ## 開発
 
@@ -65,16 +65,16 @@ npm workspaces で次の単位に分割しています。アプリ、テスト�
 
 - `npm run lint` で静的解析、`npm run format` で一括整形、`npm run format:check` で変更せず整形状態を確認
 - npm run build で全体の型検査後、Vite+ で UI、Electron 本体、翻訳ワーカー、プリロードをビルド
-- npm run unit で機能別テスト。単独では npm test -w @sumi/rss など
+- npm run unit で機能別テスト。単独では npm test -w @nitrogen-browser/rss など
 - npm run test:scenarios でビルド後に Vite+ の Vitest から実際の Electron を起動し、一時プロファイルでコンテナタブを検証
 - npm test で全テスト。ディスプレイのない Linux では npm test -- --ozone-platform=headless --disable-gpu
-- npm run linux で Linux の実行用ディレクトリ release/Sumi-linux を再生成。生成先は毎回置換されます。
+- npm run linux で Linux の実行用ディレクトリ release/nitrogen-browser-linux を再生成。生成先は毎回置換されます。
 
 ## 使い方
 
 ### ウィンドウを集める
 
-左上のウィンドウアイコンで新規作成します。タブを右クリックして「別ウィンドウに移動」も選べます。Sumi が複数ウィンドウのときはサイドバーの「ウィンドウを集める」を押すと、最小化中も含めて全タブが操作中のウィンドウに移動します。数字は現在のウィンドウ数です。
+左上のウィンドウアイコンで新規作成します。タブを右クリックして「別ウィンドウに移動」も選べます。Nitrogen Browser が複数ウィンドウのときはサイドバーの「ウィンドウを集める」を押すと、最小化中も含めて全タブが操作中のウィンドウに移動します。数字は現在のウィンドウ数です。
 
 Web ページは再読み込みしません。各ウィンドウの内蔵設定画面に入力した値は移動しません。閉じる側に未保存のスクリプトがある場合は確認を表示します。手動でウィンドウを閉じた場合、保護・復元対象のタブは残りのウィンドウに移ります。再起動時の復元先は1ウィンドウです。
 

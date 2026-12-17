@@ -1,8 +1,8 @@
 import * as n from "nostr-tools";
-import { url } from "@sumi/shared";
-import type { State } from "@sumi/shared/model.ts";
-import { checkedBindings } from "@sumi/shared/commands.ts";
-import { restore, type SavedTab } from "@sumi/tabs/policy.ts";
+import { url } from "@nitrogen-browser/shared";
+import type { State } from "@nitrogen-browser/shared/model.ts";
+import { checkedBindings } from "@nitrogen-browser/shared/commands.ts";
+import { restore, type SavedTab } from "@nitrogen-browser/tabs/policy.ts";
 
 const tag = "sumi/v1";
 

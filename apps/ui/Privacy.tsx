@@ -1,17 +1,17 @@
 import { useState } from "react";
-import { containerNames } from "@sumi/shared/chrome";
-import { run, type State, type Tab } from "@sumi/shared/model";
+import { containerNames } from "@nitrogen-browser/shared/chrome";
+import { run, type State, type Tab } from "@nitrogen-browser/shared/model";
 import {
   dataNames,
   permissionNames,
   type CertificateInfo,
   type DataKind,
   type SitePermission,
-} from "@sumi/shared/privacy";
-import { Switch } from "@sumi/shared/Switch";
-import { FormActions } from "@sumi/shared/ui/FormActions";
-import { SettingsRow } from "@sumi/shared/ui/SettingsRow";
-import { SettingsSection } from "@sumi/shared/ui/SettingsSection";
+} from "@nitrogen-browser/shared/privacy";
+import { Switch } from "@nitrogen-browser/shared/Switch";
+import { FormActions } from "@nitrogen-browser/shared/ui/FormActions";
+import { SettingsRow } from "@nitrogen-browser/shared/ui/SettingsRow";
+import { SettingsSection } from "@nitrogen-browser/shared/ui/SettingsSection";
 import css from "./Privacy.module.css";
 
 const containers = (Object.keys(containerNames) as Tab["c"][]).filter(

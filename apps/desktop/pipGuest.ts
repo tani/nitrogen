@@ -81,7 +81,7 @@ export function watchVideos() {
     }
     return best;
   }
-  contextBridge.exposeInIsolatedWorld(pipWorld, "sumiVideo", {
+  contextBridge.exposeInIsolatedWorld(pipWorld, "nitrogenBrowserVideo", {
     async toggle(context: boolean) {
       const current = document.pictureInPictureElement;
       const video = context ? target?.deref() : current || preferred();

@@ -191,9 +191,11 @@
   letter-spacing: -0.055em;
   filter: drop-shadow(0 2px 9px #18285533);
 }
-.wordmark svg {
+.wordmark::before {
+  content: "";
   width: 1.14em;
-  height: auto;
+  height: 1em;
+  background: url("./logo.svg?inline") center / contain no-repeat;
 }
 .address {
   gap: 9px;

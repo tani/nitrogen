@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { findBarHeight } from "@sumi/shared/chrome";
-import { Icon } from "@sumi/shared/Icon";
-import { run, type State } from "@sumi/shared/model";
-import { CommandButton } from "@sumi/shared/ui/CommandButton";
+import { findBarHeight } from "@nitrogen-browser/shared/chrome";
+import { Icon } from "@nitrogen-browser/shared/Icon";
+import { run, type State } from "@nitrogen-browser/shared/model";
+import { CommandButton } from "@nitrogen-browser/shared/ui/CommandButton";
 import { matches } from "./Settings";
 import css from "./FindBar.module.css";
 

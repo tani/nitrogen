@@ -1,9 +1,9 @@
 import { BrowserWindow, Menu, MenuItem, type MenuItemConstructorOptions } from "electron";
-import { containerNames, hasPreview } from "@sumi/shared/chrome.ts";
-import { commands, available, type Action } from "@sumi/shared/commands.ts";
-import type { Extensions } from "@sumi/shared/extensions";
-import type { MenuAction } from "@sumi/shared/model";
-import type { ShellWindow } from "@sumi/tabs";
+import { containerNames, hasPreview } from "@nitrogen-browser/shared/chrome.ts";
+import { commands, available, type Action } from "@nitrogen-browser/shared/commands.ts";
+import type { Extensions } from "@nitrogen-browser/shared/extensions";
+import type { MenuAction } from "@nitrogen-browser/shared/model";
+import type { ShellWindow } from "@nitrogen-browser/tabs";
 
 const containerKeys = Object.keys(containerNames) as (keyof typeof containerNames)[];
 

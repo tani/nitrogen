@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { app } from "electron";
-import { historyPageSize, type Visit } from "@sumi/shared/history.ts";
+import { historyPageSize, type Visit } from "@nitrogen-browser/shared/history.ts";
 import type { Context, ExtensionHost } from "./extensions.ts";
 
 const capacity = 1000;

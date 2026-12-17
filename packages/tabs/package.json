@@ -1,5 +1,5 @@
 {
-  "name": "@sumi/tabs",
+  "name": "@nitrogen-browser/tabs",
   "version": "0.2.0",
   "private": true,
   "type": "module",
@@ -8,7 +8,7 @@
     "test": "node test.ts"
   },
   "dependencies": {
-    "@sumi/shared": "*",
+    "@nitrogen-browser/shared": "*",
     "react": "^19.3.1",
     "tldts": "^7.6.9"
   }

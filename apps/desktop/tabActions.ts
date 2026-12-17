@@ -1,6 +1,6 @@
-import type { TabCommand, TabDrop } from "@sumi/shared/tabActions.ts";
-import { stack, type LiveTab, type ShellWindow } from "@sumi/tabs";
-import * as policy from "@sumi/tabs/policy.ts";
+import type { TabCommand, TabDrop } from "@nitrogen-browser/shared/tabActions.ts";
+import { stack, type LiveTab, type ShellWindow } from "@nitrogen-browser/tabs";
+import * as policy from "@nitrogen-browser/tabs/policy.ts";
 import type { Context } from "./extensions.ts";
 import type pages from "./pages.ts";
 import type windowGroup from "./windows.ts";

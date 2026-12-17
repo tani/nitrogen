@@ -6,7 +6,7 @@ import lock from "../package-lock.json" with { type: "json" };
 if (process.platform !== "linux") throw Error("Linux required");
 // Under Node the Electron package exports the executable path.
 if (typeof electron !== "string") throw Error("Run the packager with Node.js");
-const out = "release/Sumi-linux",
+const out = "release/nitrogen-browser-linux",
   dest = out + "/resources/app";
 fs.rmSync(out, { recursive: true, force: true });
 fs.cpSync(path.dirname(electron), out, {
@@ -15,11 +15,14 @@ fs.cpSync(path.dirname(electron), out, {
     !p.endsWith("/default_app.asar") &&
     (!p.includes("/locales/") || /\/(ja|en-US|en-GB)\.pak$/.test(p)),
 });
-fs.renameSync(out + "/electron", out + "/sumi");
+fs.renameSync(out + "/electron", out + "/nitrogen-browser");
 fs.copyFileSync("README.md", out + "/README.md");
 fs.cpSync("apps/ui/dist", dest + "/apps/ui/dist", { recursive: true });
-const { name, version, main, type } = manifest;
-fs.writeFileSync(dest + "/package.json", JSON.stringify({ name, version, main, type }));
+const { name, productName, version, main, type } = manifest;
+fs.writeFileSync(
+  dest + "/package.json",
+  JSON.stringify({ name, productName, version, main, type }),
+);
 fs.cpSync("dist", dest + "/dist", { recursive: true });
 const preload = "node_modules/@ghostery/adblocker-electron-preload";
 fs.cpSync(preload, dest + "/" + preload, { recursive: true });

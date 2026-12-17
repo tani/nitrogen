@@ -1,5 +1,6 @@
 {
-  "name": "sumi-browser",
+  "name": "nitrogen-browser",
+  "productName": "Nitrogen Browser",
   "version": "0.10.0",
   "private": true,
   "workspaces": [

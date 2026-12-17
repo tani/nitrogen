@@ -1,5 +1,5 @@
 // The tab object owns the live view. Only its parent and visibility change on transfer.
-import { layout, type LiveTab, type ShellWindow } from "@sumi/tabs";
+import { layout, type LiveTab, type ShellWindow } from "@nitrogen-browser/tabs";
 export default function windowGroup(tabs: LiveTab[]) {
   const windows = new Set<ShellWindow>();
   const local = (win: ShellWindow) => tabs.filter((t) => t.owner === win);

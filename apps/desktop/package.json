@@ -1,18 +1,18 @@
 {
-  "name": "@sumi/desktop",
+  "name": "@nitrogen-browser/desktop",
   "version": "0.2.0",
   "private": true,
   "type": "module",
   "dependencies": {
     "@ghostery/adblocker-electron": "^2.20.3",
-    "@sumi/ads": "*",
-    "@sumi/bookmarks": "*",
-    "@sumi/nostr": "*",
-    "@sumi/rss": "*",
-    "@sumi/scripts": "*",
-    "@sumi/shared": "*",
-    "@sumi/tabs": "*",
-    "@sumi/translate": "*",
+    "@nitrogen-browser/ads": "*",
+    "@nitrogen-browser/bookmarks": "*",
+    "@nitrogen-browser/nostr": "*",
+    "@nitrogen-browser/rss": "*",
+    "@nitrogen-browser/scripts": "*",
+    "@nitrogen-browser/shared": "*",
+    "@nitrogen-browser/tabs": "*",
+    "@nitrogen-browser/translate": "*",
     "electron": "^45.7.0"
   }
 }

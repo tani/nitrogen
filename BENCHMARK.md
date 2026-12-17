@@ -2,7 +2,7 @@
 
 Electron 45.7.0、ヘッドレス、GPU 無効。各バージョンを同じファイルシステム上で v0.7、v0.8 の順に交互に3回起動した。新しいプロファイルを毎回使用。旧版は同梱のスモークテストを当時の新版のベンチマークに差し替えて --smoke で実行。新版は --bench --rest を使用。
 
-実行例は `./sumi --ozone-platform=headless --disable-gpu --bench --rest`。各段階の2.4秒後に app.getAppMetrics() の各 PID の /proc/PID/smaps_rollup を集計。PSS はプロセス間で共有ページを按分し、RSS の単純合計には重複がある。数値は3回の中央値。サンプル数が少なく数 MiB の差は参考値。
+実行例は `./nitrogen-browser --ozone-platform=headless --disable-gpu --bench --rest`。各段階の2.4秒後に app.getAppMetrics() の各 PID の /proc/PID/smaps_rollup を集計。PSS はプロセス間で共有ページを按分し、RSS の単純合計には重複がある。数値は3回の中央値。サンプル数が少なく数 MiB の差は参考値。
 
 ローカルの HTML（300段落）を異なる10ホストに割り当て、1つの仕事用コンテナで開いた。最初の3件を常駐に設定。休止後は常駐3件と選択中1件が動作中。広告ブロックは Basic、リスト更新なし。Slack 等の実サービスや GPU 有効環境、長期のメモリ推移は対象外。
 

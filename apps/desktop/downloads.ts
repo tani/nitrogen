@@ -1,9 +1,9 @@
 import { app, dialog, shell, type DownloadItem, type Session } from "electron";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { Download, DownloadState } from "@sumi/shared/downloads.ts";
-import type { Tab } from "@sumi/shared/model.ts";
-import type { LiveTab, ShellWindow } from "@sumi/tabs";
+import type { Download, DownloadState } from "@nitrogen-browser/shared/downloads.ts";
+import type { Tab } from "@nitrogen-browser/shared/model.ts";
+import type { LiveTab, ShellWindow } from "@nitrogen-browser/tabs";
 import type { Context, ExtensionHost } from "./extensions.ts";
 
 interface Transfer {

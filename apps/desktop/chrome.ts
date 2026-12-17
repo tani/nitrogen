@@ -69,7 +69,7 @@ async function stageContent(source: string, dest: string) {
 }
 
 export async function loadChrome(source: string) {
-  const dir = await mkdtemp(join(tmpdir(), "sumi-chrome-"));
+  const dir = await mkdtemp(join(tmpdir(), "nitrogen-browser-chrome-"));
   try {
     await stageContent(source, dir);
     await session.fromPartition("persist:personal").extensions.loadExtension(dir);

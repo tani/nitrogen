@@ -8,8 +8,8 @@ import { promisify } from "node:util";
 import electron from "electron";
 import { _electron, type ElectronApplication, type JSHandle, type Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vite-plus/test";
-import type { MenuAction, Tab } from "@sumi/shared/model";
-import type { ShellWindow } from "@sumi/tabs";
+import type { MenuAction, Tab } from "@nitrogen-browser/shared/model";
+import type { ShellWindow } from "@nitrogen-browser/tabs";
 import { shareableURL } from "./share.ts";
 
 // The page reports the HttpOnly cookie the server actually received, independently of the shell.
@@ -93,12 +93,13 @@ const server = createServer((req, res) => {
     return;
   }
   if (path === "/file" || path === "/large") {
+    const file = "Nitrogen Browser";
     res.writeHead(200, {
       "Content-Disposition": `attachment; filename="${path.slice(1)}.txt"`,
       "Content-Type": "application/octet-stream",
-      "Content-Length": path === "/file" ? 4 : 1_000_000,
+      "Content-Length": path === "/file" ? Buffer.byteLength(file) : 1_000_000,
     });
-    if (path === "/file") res.end("Sumi");
+    if (path === "/file") res.end(file);
     else res.write(Buffer.alloc(65536));
     return;
   }
@@ -151,7 +152,7 @@ afterAll(() => {
 
 let profile: string;
 beforeEach(async () => {
-  profile = await mkdtemp(join(await realpath(tmpdir()), "sumi-containers-"));
+  profile = await mkdtemp(join(await realpath(tmpdir()), "nitrogen-browser-containers-"));
 });
 afterEach(async () => {
   await rm(profile, { recursive: true, force: true });
@@ -287,7 +288,7 @@ describe("Electron", () => {
   }
 
   test("拡張なしでも閲覧でき、無効な機能は UI と IPC のどちらからも起動しない", async () => {
-    await launch("--disable-sumi-extensions");
+    await launch("--disable-nitrogen-browser-extensions");
     expect(await page.locator("nav, header canvas, #address select, footer").count()).toBe(0);
     await enter(site + "/core");
     await page.getByRole("button", { name: "/core", exact: true }).waitFor();
@@ -381,7 +382,9 @@ describe("Electron", () => {
     const file = join(profile, "library.json");
     const work = { c: "work", u: site + "/saved", protected: true };
     await writeFile(file, JSON.stringify({ books: [], scripts: [], feeds: [], savedTabs: [work] }));
-    await launch("--disable-sumi-extensions=containers,adblock,rss,userscripts,tab-sleep");
+    await launch(
+      "--disable-nitrogen-browser-extensions=containers,adblock,rss,userscripts,tab-sleep",
+    );
     expect(await page.locator("nav button").allTextContents()).toEqual([
       "ブックマーク",
       "Nostr",
@@ -482,7 +485,7 @@ describe("Electron", () => {
   });
 
   test("RSS 無効時は検出・購読確認・登録を行わない", async () => {
-    await launch("--disable-sumi-extensions=rss");
+    await launch("--disable-nitrogen-browser-extensions=rss");
     const id = await open("/magazine", "personal");
     expect(await page.getByRole("button", { name: /フィードを購読/ }).count()).toBe(0);
     await expect(run("subscribeFeed", id, site + "/news/feed")).rejects.toThrow(
@@ -529,7 +532,10 @@ describe("Electron", () => {
       join(dir, "page.js"),
       `document.body.dataset.local = typeof window.host; window.localTest = true;`,
     );
-    await launch("--disable-sumi-extensions=adblock", `--sumi-chrome-extension=${dir}`);
+    await launch(
+      "--disable-nitrogen-browser-extensions=adblock",
+      `--nitrogen-browser-chrome-extension=${dir}`,
+    );
   }
 
   test("ユーザースクリプトのリンクから確認し、明示的な操作でだけ無効の状態で追加する", async () => {
@@ -579,7 +585,7 @@ describe("Electron", () => {
   });
 
   test("ユーザースクリプトの対象外ページはそのまま表示し、未対応の権限は保存しない", async () => {
-    await launch("--disable-sumi-extensions=rss");
+    await launch("--disable-nitrogen-browser-extensions=rss");
     await open("/invalid.user.js", "personal");
     await page.getByRole("button", { name: "無効の状態で追加", exact: true }).click();
     await page.getByRole("status").filter({ hasText: "GM_unknown" }).waitFor();
@@ -595,7 +601,7 @@ describe("Electron", () => {
   });
 
   test("ユーザースクリプト無効時はインストール画面もコマンドも無効になる", async () => {
-    await launch("--disable-sumi-extensions=userscripts");
+    await launch("--disable-nitrogen-browser-extensions=userscripts");
     await open("/reader.user.js?v=1", "personal");
     expect(await win.evaluate((w) => w.current!.v!.getVisible())).toBe(true);
     await expect(run("scriptPreview", 1, "install")).rejects.toThrow("Unavailable command");
@@ -692,7 +698,7 @@ describe("Electron", () => {
     const id = await open("/video", "private");
     const button = page.getByRole("button", { name: "ピクチャ・イン・ピクチャ", exact: true });
     await button.waitFor();
-    expect(await guest("typeof window.sumiVideo")).toBe("undefined");
+    expect(await guest("typeof window.nitrogenBrowserVideo")).toBe("undefined");
     await guest(`const second = document.createElement('video');
       second.width = 640;
       second.muted = true;
@@ -725,7 +731,7 @@ describe("Electron", () => {
   });
 
   test("共有・ピクチャ・イン・ピクチャを無効にすると動画ページでも個別の操作を提供しない", async () => {
-    await launch("--disable-sumi-extensions=share,pip");
+    await launch("--disable-nitrogen-browser-extensions=share,pip");
     const id = await open("/video", "personal");
     await expect.poll(() => guest("movie.readyState")).toBeGreaterThan(0);
     expect(
@@ -780,7 +786,7 @@ describe("Electron", () => {
   });
 
   test("ページ内検索だけを無効にしてもアドレス欄のウェブ検索を維持する", async () => {
-    await launch("--disable-sumi-extensions=find-in-page");
+    await launch("--disable-nitrogen-browser-extensions=find-in-page");
     const id = await open("/find", "personal");
     expect(await page.getByRole("button", { name: "ページ内を検索" }).count()).toBe(0);
     expect(await page.getByLabel("URL または検索語").count()).toBe(1);
@@ -947,7 +953,7 @@ describe("Electron", () => {
     await download("file");
     await page.getByRole("button", { name: "ダウンロード", exact: true }).click();
     await page.getByRole("button", { name: "file.txt の保存先を表示" }).waitFor();
-    expect(await readFile(join(profile, "file.txt"), "utf8")).toBe("Sumi");
+    expect(await readFile(join(profile, "file.txt"), "utf8")).toBe("Nitrogen Browser");
   });
 
   test("拡大とリセット、読み込み停止、接続失敗後の再試行", async () => {

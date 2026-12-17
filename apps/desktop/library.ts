@@ -1,11 +1,11 @@
 import { app, dialog, ipcMain, session } from "electron";
 import path from "node:path";
-import * as books from "@sumi/bookmarks";
-import * as rss from "@sumi/rss";
+import * as books from "@nitrogen-browser/bookmarks";
+import * as rss from "@nitrogen-browser/rss";
 import { activateFeeds } from "./feeds.ts";
 import { activateScriptInstall } from "./scriptInstall.ts";
-import type { Wallet } from "@sumi/nostr";
-import type { Registry } from "@sumi/scripts";
+import type { Wallet } from "@nitrogen-browser/nostr";
+import type { Registry } from "@nitrogen-browser/scripts";
 import type { Context, ExtensionHost } from "./extensions.ts";
 
 export async function activateLibrary(host: ExtensionHost, ctx: Context) {
@@ -30,7 +30,7 @@ export async function activateLibrary(host: ExtensionHost, ctx: Context) {
   }
   let scripts: Registry | undefined;
   if (enabled.userscripts) {
-    const { registry } = await import("@sumi/scripts");
+    const { registry } = await import("@nitrogen-browser/scripts");
     const targets = [session.fromPartition("persist:personal").extensions];
     if (enabled.containers) targets.push(session.fromPartition("persist:work").extensions);
     const manager = registry(path.join(app.getPath("userData"), "sumi-script-extensions"), targets);
@@ -69,7 +69,7 @@ async function activateNostr(
   { tabs, db, enabled, save, send, windows, installBindings, replaceSavedTabs }: Context,
   scripts?: Registry,
 ) {
-  const { wallet, sync } = await import("@sumi/nostr");
+  const { wallet, sync } = await import("@nitrogen-browser/nostr");
   let current: Wallet | undefined;
   host.command("key", (_, key) => {
     current = wallet(key);

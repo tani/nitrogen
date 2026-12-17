@@ -1,13 +1,13 @@
 import { session, type WebContents } from "electron";
-import type { Tab } from "@sumi/shared/model";
+import type { Tab } from "@nitrogen-browser/shared/model";
 import {
   dataNames,
   permissionNames,
   type CertificateInfo,
   type PrivacyState,
   type SitePermission,
-} from "@sumi/shared/privacy.ts";
-import type { ShellWindow } from "@sumi/tabs";
+} from "@nitrogen-browser/shared/privacy.ts";
+import type { ShellWindow } from "@nitrogen-browser/tabs";
 import type { Context, ExtensionHost } from "./extensions.ts";
 
 type Container = Tab["c"];

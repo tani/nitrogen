@@ -1,8 +1,8 @@
-import { containerNames } from "@sumi/shared/chrome";
-import type { Download } from "@sumi/shared/downloads";
-import { Icon } from "@sumi/shared/Icon";
-import { EmptyState } from "@sumi/shared/ui/EmptyState";
-import { run, type Panel, type State } from "@sumi/shared/model";
+import { containerNames } from "@nitrogen-browser/shared/chrome";
+import type { Download } from "@nitrogen-browser/shared/downloads";
+import { Icon } from "@nitrogen-browser/shared/Icon";
+import { EmptyState } from "@nitrogen-browser/shared/ui/EmptyState";
+import { run, type Panel, type State } from "@nitrogen-browser/shared/model";
 import css from "./Downloads.module.css";
 
 const labels = {

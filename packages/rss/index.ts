@@ -1,4 +1,4 @@
-import { url } from "@sumi/shared";
+import { url } from "@nitrogen-browser/shared";
 
 export async function read(x: string) {
   const r = await fetch(url(x), {

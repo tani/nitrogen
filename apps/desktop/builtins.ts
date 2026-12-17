@@ -1,7 +1,7 @@
 import { app, ipcMain } from "electron";
 import path from "node:path";
-import * as idle from "@sumi/tabs/rest.ts";
-import * as favicon from "@sumi/tabs/iconLoader";
+import * as idle from "@nitrogen-browser/tabs/rest.ts";
+import * as favicon from "@nitrogen-browser/tabs/iconLoader";
 import { loadContent, type Content } from "./content.ts";
 import { activateLibrary } from "./library.ts";
 import { activateFind } from "./find.ts";
@@ -69,7 +69,7 @@ export async function activate(host: ExtensionHost, ctx: Context) {
     );
   }
   if (enabled.translate) {
-    const translator = await import("@sumi/translate");
+    const translator = await import("@nitrogen-browser/translate");
     host.watch((tab, wc) => translator.watch(tab, wc, send));
     host.command("translate", async ({ current }, id) => {
       const wc = current?.v?.webContents;
@@ -77,7 +77,7 @@ export async function activate(host: ExtensionHost, ctx: Context) {
         await translator.toggle(current, send, path.join(import.meta.dirname, "worker.mjs"));
     });
   }
-  const source = app.commandLine.getSwitchValue("sumi-chrome-extension");
+  const source = app.commandLine.getSwitchValue("nitrogen-browser-chrome-extension");
   if (enabled["chrome-extensions"] && source) {
     const { loadChrome } = await import("./chrome.ts");
     await loadChrome(source);
@@ -90,7 +90,7 @@ export async function activate(host: ExtensionHost, ctx: Context) {
 }
 
 async function activateAds(host: ExtensionHost, { send, windows }: Context, content: Content) {
-  const ads = await import("@sumi/ads");
+  const ads = await import("@nitrogen-browser/ads");
   host.shield = true;
   host.filter = (details, reply) => {
     if (!host.shield) return reply({});

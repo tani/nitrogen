@@ -1,6 +1,6 @@
 import type { OnBeforeRequestListenerDetails, CallbackResponse, WebContents } from "electron";
-import type { Extensions } from "@sumi/shared/extensions.ts";
-import type { LiveTab, ShellWindow } from "@sumi/tabs";
+import type { Extensions } from "@nitrogen-browser/shared/extensions.ts";
+import type { LiveTab, ShellWindow } from "@nitrogen-browser/tabs";
 import type { Library } from "./types.ts";
 
 export interface Context {

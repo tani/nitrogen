@@ -1,8 +1,8 @@
-import { Icon } from "@sumi/shared/Icon";
-import { EmptyState } from "@sumi/shared/ui/EmptyState";
-import { ListRow } from "@sumi/shared/ui/ListRow";
+import { Icon } from "@nitrogen-browser/shared/Icon";
+import { EmptyState } from "@nitrogen-browser/shared/ui/EmptyState";
+import { ListRow } from "@nitrogen-browser/shared/ui/ListRow";
 import { useState, useRef } from "react";
-import { run, type Panel } from "@sumi/shared/model";
+import { run, type Panel } from "@nitrogen-browser/shared/model";
 import css from "./Reader.module.css";
 function parse(xml: string, url: string) {
   const articles = [];

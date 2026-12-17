@@ -1,5 +1,5 @@
 import { ipcRenderer as i, contextBridge as b } from "electron";
-import type {} from "@sumi/shared/model";
+import type {} from "@nitrogen-browser/shared/model";
 
 i.on("appearance", (_, active: boolean, rgba: string) => {
   const root = document.documentElement;
@@ -8,7 +8,7 @@ i.on("appearance", (_, active: boolean, rgba: string) => {
   root.style.setProperty("--system-tint", `#${rgba}`);
 });
 
-const prefix = "--sumi-features=";
+const prefix = "--nitrogen-browser-features=";
 const config = process.argv.findLast((arg) => arg.startsWith(prefix))!;
 b.exposeInMainWorld("host", {
   extensions: JSON.parse(config.slice(prefix.length)),

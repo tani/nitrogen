@@ -1,8 +1,8 @@
 import { Menu, type MenuItemConstructorOptions } from "electron";
-import type { LiveTab, ShellWindow } from "@sumi/tabs";
-import type { Extensions } from "@sumi/shared/extensions";
-import type { Flag } from "@sumi/shared/model";
-import type { TabCommand } from "@sumi/shared/tabActions";
+import type { LiveTab, ShellWindow } from "@nitrogen-browser/tabs";
+import type { Extensions } from "@nitrogen-browser/shared/extensions";
+import type { Flag } from "@nitrogen-browser/shared/model";
+import type { TabCommand } from "@nitrogen-browser/shared/tabActions";
 
 const options = [
   ["locked", "別ドメインは常に新しいタブで開く"],

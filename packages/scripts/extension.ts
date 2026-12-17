@@ -41,7 +41,7 @@ function manifestFor({ rule, storage, connect }: CompiledScript) {
   }
   return {
     manifest_version: 3,
-    name: "Sumi Script",
+    name: "Nitrogen Browser Script",
     version: "1",
     content_scripts: [rule],
     permissions: storage ? ["storage"] : undefined,

@@ -1,15 +1,15 @@
 import { lazy, useEffect, useState, type Dispatch, type SetStateAction } from "react";
-import { containerNames, hasPreview, panelNames } from "@sumi/shared/chrome";
-import { Icon, containers } from "@sumi/shared/Icon";
-import { commands } from "@sumi/shared/commands";
-import { CommandButton } from "@sumi/shared/ui/CommandButton";
-import { Switch } from "@sumi/shared/Switch";
-import { run, type MenuAction, type State, type Tab } from "@sumi/shared/model";
-import { Favicon } from "@sumi/tabs/Favicon";
-import { Reader } from "@sumi/rss/Reader";
-import { FeedButton, subscribeFeed } from "@sumi/rss/Subscription";
-import { Library } from "@sumi/bookmarks/Library";
-import { Signer } from "@sumi/nostr/Signer";
+import { containerNames, hasPreview, panelNames } from "@nitrogen-browser/shared/chrome";
+import { Icon, containers } from "@nitrogen-browser/shared/Icon";
+import { commands } from "@nitrogen-browser/shared/commands";
+import { CommandButton } from "@nitrogen-browser/shared/ui/CommandButton";
+import { Switch } from "@nitrogen-browser/shared/Switch";
+import { run, type MenuAction, type State, type Tab } from "@nitrogen-browser/shared/model";
+import { Favicon } from "@nitrogen-browser/tabs/Favicon";
+import { Reader } from "@nitrogen-browser/rss/Reader";
+import { FeedButton, subscribeFeed } from "@nitrogen-browser/rss/Subscription";
+import { Library } from "@nitrogen-browser/bookmarks/Library";
+import { Signer } from "@nitrogen-browser/nostr/Signer";
 import { Landscape } from "./Landscape";
 import { FindBar, FindButton } from "./FindBar";
 import { Downloads, DownloadStatus } from "./Downloads";
@@ -23,7 +23,9 @@ const views = {
   userscripts: {
     icon: "code",
     // Load Shiki and its grammar only if the user opens the script editor.
-    Panel: lazy(async () => ({ default: (await import("@sumi/scripts/Manager")).Manager })),
+    Panel: lazy(async () => ({
+      default: (await import("@nitrogen-browser/scripts/Manager")).Manager,
+    })),
   },
   nostr: { icon: "hub", Panel: Signer },
   history: { icon: "history", Panel: History },
@@ -241,14 +243,7 @@ function NewTab() {
   return (
     <>
       <Landscape />
-      <h1 className={css.wordmark}>
-        <svg width="72" height="56" viewBox="0 0 72 56" fill="currentColor" aria-hidden="true">
-          <circle cx="48" cy="12" r="8" />
-          <path d="M1 45C14 36 22 9 31 9S45 36 71 42C50 44 38 34 30 24C22 33 15 42 1 45Z" />
-          <path d="M9 50C20 47 26 41 31 34C37 41 45 46 61 48C47 53 36 49 31 46C24 50 17 52 9 50Z" />
-        </svg>
-        Sumi
-      </h1>
+      <h1 className={css.wordmark}>Nitrogen Browser</h1>
     </>
   );
 }

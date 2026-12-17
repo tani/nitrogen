@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 224">
+  <title>Nitrogen Browser</title>
+  <defs>
+    <linearGradient id="ice" x1=".4" y1=".3" x2=".45" y2="1">
+      <stop stop-color="white"/>
+      <stop offset="1" stop-color="#b6ecff"/>
+    </linearGradient>
+    <radialGradient id="electron" cx=".3" cy=".2" r=".85">
+      <stop stop-color="#dffff8"/>
+      <stop offset=".48" stop-color="#81ffe6"/>
+      <stop offset="1" stop-color="#31f4dc"/>
+    </radialGradient>
+    <mask id="cut">
+      <path fill="white" d="M0 0H256V224H0Z"/>
+      <path d="M14 182C22 230 170 155 222 83" stroke="black" fill="none" stroke-width="35"/>
+    </mask>
+  </defs>
+  <path fill="url(#ice)" mask="url(#cut)"
+    d="M36 195L69 43C74 19 105 14 116 36L156 109L175 28H217L184 180C179 204 149 209 137 187L99 104L78 195Z"/>
+  <path fill="white"
+    d="M54 115C30 147 5 188 28 188C69 188 164 134 217 85C170 155 7 249 2 204C0 186 25 145 54 115Z"/>
+  <circle fill="url(#electron)" cx="235" cy="66" r="17"/>
+</svg>

@@ -1,8 +1,8 @@
-import type { Bindings } from "@sumi/shared/commands";
-import type { Visit } from "@sumi/shared/history";
-import type { PrivacyData } from "@sumi/shared/privacy";
-import type { Script } from "@sumi/shared/model";
-import type { SavedTab } from "@sumi/tabs/policy.ts";
+import type { Bindings } from "@nitrogen-browser/shared/commands";
+import type { Visit } from "@nitrogen-browser/shared/history";
+import type { PrivacyData } from "@nitrogen-browser/shared/privacy";
+import type { Script } from "@nitrogen-browser/shared/model";
+import type { SavedTab } from "@nitrogen-browser/tabs/policy.ts";
 
 export interface Library {
   bindings?: Bindings;

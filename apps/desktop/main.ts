@@ -2,10 +2,10 @@ import { app, BrowserWindow, ipcMain, Menu, dialog, systemPreferences } from "el
 import fs from "node:fs";
 import path from "node:path";
 import { tmpdir } from "node:os";
-import { url } from "@sumi/shared";
-import { stack, type LiveTab, type ShellWindow } from "@sumi/tabs";
-import { extensionSet } from "@sumi/shared/extensions.ts";
-import * as policy from "@sumi/tabs/policy.ts";
+import { url } from "@nitrogen-browser/shared";
+import { stack, type LiveTab, type ShellWindow } from "@nitrogen-browser/tabs";
+import { extensionSet } from "@nitrogen-browser/shared/extensions.ts";
+import * as policy from "@nitrogen-browser/tabs/policy.ts";
 import { activate } from "./builtins.ts";
 import { ExtensionHost, type Context } from "./extensions.ts";
 import { tabFeatures } from "./tabFeatures.ts";
@@ -20,20 +20,25 @@ import { tabActions } from "./tabActions.ts";
 import { privacy } from "./privacy.ts";
 import { activateDownloads } from "./downloads.ts";
 import { setupDocuments } from "./documents.ts";
-import type { Flag } from "@sumi/shared/model";
+import type { Flag } from "@nitrogen-browser/shared/model";
+const appIcon = path.join(import.meta.dirname, "icon.png");
 const bench = process.argv.includes("--bench");
 const smoke = bench || process.argv.includes("--smoke");
 
-if (smoke) app.setPath("userData", fs.mkdtempSync(path.join(tmpdir(), "sumi-")));
+if (smoke) app.setPath("userData", fs.mkdtempSync(path.join(tmpdir(), "nitrogen-browser-")));
+else if (!app.commandLine.hasSwitch("user-data-dir") && !fs.existsSync(app.getPath("userData"))) {
+  const previous = path.join(app.getPath("appData"), "sumi-browser");
+  if (fs.existsSync(previous)) app.setPath("userData", previous);
+}
 const file = path.join(app.getPath("userData"), "library.json");
 const db: Library = fs.existsSync(file)
   ? JSON.parse(fs.readFileSync(file, "utf8"))
   : { books: [], scripts: [], feeds: [] };
-const disable = "disable-sumi-extensions";
+const disable = "disable-nitrogen-browser-extensions";
 const enabled = extensionSet(
   app.commandLine.hasSwitch(disable) ? app.commandLine.getSwitchValue(disable) || "*" : "",
 );
-const shellFeatures = `--sumi-features=${JSON.stringify(enabled)}`;
+const shellFeatures = `--nitrogen-browser-features=${JSON.stringify(enabled)}`;
 // See microsoft/vscode src/mainImpl.ts. Keep command-line overrides.
 const features = app.commandLine.getSwitchValue("enable-features").split(",").filter(Boolean);
 for (const feature of [
@@ -306,12 +311,14 @@ async function newWindow() {
     height: 810,
     minWidth: 850,
     minHeight: 550,
-    ...(process.platform === "darwin" && {
-      titleBarStyle: "hiddenInset" as const,
-      trafficLightPosition: { x: 23, y: 24 },
-      vibrancy: "sidebar" as const,
-      backgroundColor: "#00000000",
-    }),
+    ...(process.platform === "darwin"
+      ? {
+          titleBarStyle: "hiddenInset" as const,
+          trafficLightPosition: { x: 23, y: 24 },
+          vibrancy: "sidebar" as const,
+          backgroundColor: "#00000000",
+        }
+      : { icon: appIcon }),
     webPreferences: {
       preload: path.join(import.meta.dirname, "preload.js"),
       additionalArguments: [shellFeatures],
@@ -367,8 +374,10 @@ else
   app
     .whenReady()
     .then(async () => {
-      if (process.platform === "darwin")
+      if (process.platform === "darwin") {
+        app.dock?.setIcon(appIcon);
         systemPreferences.registerDefaults({ AppleEnableSwipeNavigateWithScrolls: true });
+      }
       sites = privacy(host, context);
       if (enabled.downloads) downloads = activateDownloads(host, context);
       await activate(host, context);
@@ -380,7 +389,13 @@ else
       send();
       if (smoke) {
         const run = bench ? await import("../../tools/bench.ts") : await import("./smoke.ts");
-        await run.default(win, open.bind(null, win), tabs, db, (await import("@sumi/ads")).engine);
+        await run.default(
+          win,
+          open.bind(null, win),
+          tabs,
+          db,
+          (await import("@nitrogen-browser/ads")).engine,
+        );
         app.exit(0);
       } else host.afterStartup?.();
     })

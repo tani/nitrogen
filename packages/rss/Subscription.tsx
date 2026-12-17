@@ -1,6 +1,6 @@
-import { Icon } from "@sumi/shared/Icon";
-import { CommandButton } from "@sumi/shared/ui/CommandButton";
-import { run, type Tab, type State } from "@sumi/shared/model";
+import { Icon } from "@nitrogen-browser/shared/Icon";
+import { CommandButton } from "@nitrogen-browser/shared/ui/CommandButton";
+import { run, type Tab, type State } from "@nitrogen-browser/shared/model";
 import css from "./Reader.module.css";
 
 export function subscribeFeed(tab: Tab) {

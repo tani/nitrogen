@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
-import { Icon } from "@sumi/shared/Icon";
-import { run, type Panel } from "@sumi/shared/model";
-import { FormActions } from "@sumi/shared/ui/FormActions";
-import { SettingsRow } from "@sumi/shared/ui/SettingsRow";
-import { SettingsSection } from "@sumi/shared/ui/SettingsSection";
+import { Icon } from "@nitrogen-browser/shared/Icon";
+import { run, type Panel } from "@nitrogen-browser/shared/model";
+import { FormActions } from "@nitrogen-browser/shared/ui/FormActions";
+import { SettingsRow } from "@nitrogen-browser/shared/ui/SettingsRow";
+import { SettingsSection } from "@nitrogen-browser/shared/ui/SettingsSection";
 import css from "./Signer.module.css";
 export function Signer({ state }: Panel) {
   const input = useRef<HTMLInputElement>(null),

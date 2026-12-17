@@ -1,6 +1,6 @@
-import { url } from "@sumi/shared";
-import type { FeedDiscovery } from "@sumi/shared/model.ts";
-import { feedURL, maxHeadlines, maxLinks } from "@sumi/rss/discovery.ts";
+import { url } from "@nitrogen-browser/shared";
+import type { FeedDiscovery } from "@nitrogen-browser/shared/model.ts";
+import { feedURL, maxHeadlines, maxLinks } from "@nitrogen-browser/rss/discovery.ts";
 import type { Context, ExtensionHost } from "./extensions.ts";
 
 const validText = (text: unknown) => typeof text === "string" && text.length <= 200;

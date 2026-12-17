@@ -1,5 +1,5 @@
 {
-  "name": "@sumi/nostr",
+  "name": "@nitrogen-browser/nostr",
   "version": "0.2.0",
   "private": true,
   "type": "module",
@@ -8,8 +8,8 @@
     "test": "node test.ts"
   },
   "dependencies": {
-    "@sumi/shared": "*",
-    "@sumi/tabs": "*",
+    "@nitrogen-browser/shared": "*",
+    "@nitrogen-browser/tabs": "*",
     "nostr-tools": "^2.26.1",
     "react": "^19.3.1"
   }

@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { CodeJar } from "codejar";
 import { highlight } from "./highlight";
 import { readMetadata } from "./metadata";
-import { Icon } from "@sumi/shared/Icon";
-import { Switch } from "@sumi/shared/Switch";
-import { ListRow } from "@sumi/shared/ui/ListRow";
-import { FormActions } from "@sumi/shared/ui/FormActions";
-import { run, type Panel, type Script } from "@sumi/shared/model";
+import { Icon } from "@nitrogen-browser/shared/Icon";
+import { Switch } from "@nitrogen-browser/shared/Switch";
+import { ListRow } from "@nitrogen-browser/shared/ui/ListRow";
+import { FormActions } from "@nitrogen-browser/shared/ui/FormActions";
+import { run, type Panel, type Script } from "@nitrogen-browser/shared/model";
 import css from "./Manager.module.css";
 
 const sample = {

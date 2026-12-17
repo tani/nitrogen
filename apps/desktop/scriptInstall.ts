@@ -1,5 +1,5 @@
-import type { Registry } from "@sumi/scripts";
-import { scriptLink, scriptSource } from "@sumi/scripts/discovery.ts";
+import type { Registry } from "@nitrogen-browser/scripts";
+import { scriptLink, scriptSource } from "@nitrogen-browser/scripts/discovery.ts";
 import type { Context, ExtensionHost } from "./extensions.ts";
 
 export function activateScriptInstall(

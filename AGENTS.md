@@ -1,4 +1,4 @@
-# Sumi の開発ガイド
+# Nitrogen Browser の開発ガイド
 
 このリポジトリ全体に適用する。利用方法は [README.md](README.md)、機能の配置と権限境界は [ARCHITECTURE.md](ARCHITECTURE.md) を参照する。
 
@@ -21,15 +21,15 @@
 
 変更範囲に応じて選ぶ。実行したコマンドと結果、未検証の環境を報告する。
 
-| 変更対象             | コマンド                                                           |
-| -------------------- | ------------------------------------------------------------------ |
-| 書式・静的解析       | `npm run format:check`、`npm run lint`                             |
-| 型・ビルド           | `npm run build`                                                    |
-| 個別パッケージ       | 例：`npm test -w @sumi/tabs`。全ワークスペースは `npm run unit`    |
-| タブ・拡張・権限境界 | `npm run test:scenarios`（ビルド後に Vitest から Electron を起動） |
-| シェルと各機能の統合 | `npm start -- --smoke`                                             |
-| 全体                 | `npm test`（単体、シナリオ、スモークの順）                         |
+| 変更対象             | コマンド                                                                    |
+| -------------------- | --------------------------------------------------------------------------- |
+| 書式・静的解析       | `npm run format:check`、`npm run lint`                                      |
+| 型・ビルド           | `npm run build`                                                             |
+| 個別パッケージ       | 例：`npm test -w @nitrogen-browser/tabs`。全ワークスペースは `npm run unit` |
+| タブ・拡張・権限境界 | `npm run test:scenarios`（ビルド後に Vitest から Electron を起動）          |
+| シェルと各機能の統合 | `npm start -- --smoke`                                                      |
+| 全体                 | `npm test`（単体、シナリオ、スモークの順）                                  |
 
-- シナリオは [containers.test.ts](apps/desktop/containers.test.ts) の一時プロファイルとローカル HTTP サーバーを使う。実アカウント、秘密鍵、通常の閲覧データを使わない。`--disable-sumi-extensions` はプロファイルを分離しない。
+- シナリオは [containers.test.ts](apps/desktop/containers.test.ts) の一時プロファイルとローカル HTTP サーバーを使う。実アカウント、秘密鍵、通常の閲覧データを使わない。`--disable-nitrogen-browser-extensions` はプロファイルを分離しない。
 - 表示だけでなく実際の URL、通信先に届く Cookie、履歴などを確認する。休止テストは Playwright の接続がキャプチャ判定に影響するため [sleep.mjs](apps/desktop/sleep.mjs) から直接 Electron を操作する。テストのために休止の除外条件を緩めない。
 - UI を変えたら実際の Electron で操作する。拡張機能は既定・個別無効・全無効のうち変更に関係する構成を確認する。全無効でも URL 入力と基本的な閲覧ができること。

@@ -1,10 +1,10 @@
 import { Suspense, useState, useRef, useEffect, useEffectEvent } from "react";
 import { createRoot } from "react-dom/client";
-import { hasPreview, sidebarWidth, toolbarHeight } from "@sumi/shared/chrome";
-import { Icon } from "@sumi/shared/Icon";
-import { CommandButton } from "@sumi/shared/ui/CommandButton";
-import { type MenuAction, type State, run } from "@sumi/shared/model";
-import { Stacks } from "@sumi/tabs/Stacks";
+import { hasPreview, sidebarWidth, toolbarHeight } from "@nitrogen-browser/shared/chrome";
+import { Icon } from "@nitrogen-browser/shared/Icon";
+import { CommandButton } from "@nitrogen-browser/shared/ui/CommandButton";
+import { type MenuAction, type State, run } from "@nitrogen-browser/shared/model";
+import { Stacks } from "@nitrogen-browser/tabs/Stacks";
 import { builtins, subscribe, useContainers } from "./builtins";
 import { Settings, matches } from "./Settings";
 import css from "./Shell.module.css";
@@ -187,7 +187,7 @@ function App() {
     <div className={css.shell} data-collapsed={state.sidebarHidden} data-mac={window.host.mac}>
       <aside id="sidebar" className={css.sidebar} hidden={state.sidebarHidden}>
         <div className={css.titlebar}>
-          {!window.host.mac && <strong>Sumi</strong>}
+          {!window.host.mac && <strong>Nitrogen Browser</strong>}
           <CommandButton action="settings" state={state} onClick={() => preferences("settings")} />
           <CommandButton action="window" state={state} onClick={() => run("window")} />
           {!state.sidebarHidden && sidebarToggle}

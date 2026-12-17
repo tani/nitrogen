@@ -19,7 +19,8 @@ interface Job {
   fail?: (message: string) => Promise<void>;
 }
 
-const dir = process.env.SUMI_PLAMO_DIR || path.join(app.getPath("userData"), "plamo-3-0.8b-q4");
+const dir =
+  process.env.NITROGEN_BROWSER_PLAMO_DIR || path.join(app.getPath("userData"), "plamo-3-0.8b-q4");
 let child: UtilityProcess | null = null;
 let job: Job | null = null;
 let timer: NodeJS.Timeout | undefined;
@@ -72,7 +73,7 @@ export async function toggle(
   const active = () => job?.id === id;
   const fail = async (error: unknown) => {
     const message = error instanceof Error ? error.message : String(error);
-    if (process.env.SUMI_TEST_TRANSLATE === "1") console.error(message);
+    if (process.env.NITROGEN_BROWSER_TEST_TRANSLATE === "1") console.error(message);
     if (!active()) return;
     clear(tab);
     send();
@@ -111,7 +112,9 @@ export async function toggle(
     }
     clearTimeout(timer);
     if (!child) {
-      const p = utilityProcess.fork(worker, [], { serviceName: "Sumi PLaMo Translate" });
+      const p = utilityProcess.fork(worker, [], {
+        serviceName: "Nitrogen Browser PLaMo Translate",
+      });
       child = p;
       p.once("exit", () => {
         if (child === p) {

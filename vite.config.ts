@@ -37,6 +37,7 @@ export default defineConfig({
       await build(environments.preload);
       await build(environments.guest);
       await cp("apps/desktop/content", resolve(outDir, "content"), { recursive: true });
+      await cp("apps/desktop/icon.png", resolve(outDir, "icon.png"));
     },
   },
   environments: {
@@ -69,7 +70,7 @@ export default defineConfig({
         rolldownOptions: {
           plugins: [
             {
-              name: "sumi:hoist-use-client",
+              name: "nitrogen-browser:hoist-use-client",
               transform: {
                 filter: { id: /\/node_modules\/.*\.[cm]?js$/, code: /["']use client["']/ },
                 handler(code) {

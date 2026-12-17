@@ -3,7 +3,7 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import { setTimeout as wait } from "node:timers/promises";
 import { Request, type ElectronBlocker } from "@ghostery/adblocker-electron";
-import type { LiveTab, ShellWindow } from "@sumi/tabs";
+import type { LiveTab, ShellWindow } from "@nitrogen-browser/tabs";
 import { session } from "electron";
 import * as scripts from "./smoke/scripts.ts";
 import * as tabChecks from "./smoke/tabs.ts";
@@ -126,7 +126,7 @@ async function testPages(ctx: SmokeContext) {
       b = open("https://example.org", "work");
     await wait(750);
     await scripts.verify(ctx, a, b);
-    if (process.env.SUMI_TEST_TRANSLATE === "1") await translation(js, b);
+    if (process.env.NITROGEN_BROWSER_TEST_TRANSLATE === "1") await translation(js, b);
     await tabChecks.favicon(ctx, a, b);
     assert(b.v);
     const bounds = b.v.getBounds();

@@ -1,5 +1,5 @@
 import { dialog } from "electron";
-import type { LiveTab } from "@sumi/tabs";
+import type { LiveTab } from "@nitrogen-browser/tabs";
 import type { Context, ExtensionHost } from "./extensions.ts";
 
 // Separate from the site's world, Electron preload and translation (1012).
@@ -14,7 +14,13 @@ export async function togglePip(tab: LiveTab, context: boolean) {
     if (
       await wc.executeJavaScriptInIsolatedWorld(
         pipWorld,
-        [{ code: context ? "sumiVideo.toggle(true)" : "sumiVideo.toggle(false)" }],
+        [
+          {
+            code: context
+              ? "nitrogenBrowserVideo.toggle(true)"
+              : "nitrogenBrowserVideo.toggle(false)",
+          },
+        ],
         true,
       )
     )

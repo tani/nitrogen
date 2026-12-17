@@ -11,7 +11,7 @@ interface Entry {
 // Runs in a separate isolated world. Only return strings, never DOM nodes.
 function page(...[action, id, index, value]: PageArgs) {
   const world = globalThis as typeof globalThis & {
-    __sumiTranslation?: { id: number; groups: Entry[][] };
+    __nitrogenBrowserTranslation?: { id: number; groups: Entry[][] };
   };
   if (action === "scan") {
     const groups = new Map<string, Entry[]>();
@@ -53,10 +53,10 @@ function page(...[action, id, index, value]: PageArgs) {
       group.push({ node: n, raw });
       total += text.length;
     }
-    world.__sumiTranslation = { id, groups: [...groups.values()] };
+    world.__nitrogenBrowserTranslation = { id, groups: [...groups.values()] };
     return items;
   }
-  const state = world.__sumiTranslation;
+  const state = world.__nitrogenBrowserTranslation;
   if (!state || state.id !== id) return false;
   if (action === "undo") {
     for (const group of state.groups)
@@ -64,7 +64,7 @@ function page(...[action, id, index, value]: PageArgs) {
         if (entry.applied !== undefined && entry.node.data === entry.applied)
           entry.node.data = entry.raw;
       }
-    delete world.__sumiTranslation;
+    delete world.__nitrogenBrowserTranslation;
   } else {
     for (const entry of state.groups[index]) {
       const { node, raw } = entry;

@@ -1,4 +1,4 @@
-import type { FeedDiscovery, FeedLink } from "@sumi/shared/model.ts";
+import type { FeedDiscovery, FeedLink } from "@nitrogen-browser/shared/model.ts";
 
 export const maxLinks = 20;
 export const maxHeadlines = 5;

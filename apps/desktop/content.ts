@@ -1,8 +1,8 @@
 import { session, type WebContents } from "electron";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { Extensions } from "@sumi/shared/extensions.ts";
-import type { Tab } from "@sumi/shared/model.ts";
+import type { Extensions } from "@nitrogen-browser/shared/extensions.ts";
+import type { Tab } from "@nitrogen-browser/shared/model.ts";
 
 export interface Content {
   watch(wc: WebContents, c: Tab["c"]): void;

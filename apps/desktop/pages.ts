@@ -1,9 +1,9 @@
 import { WebContentsView, session, systemPreferences } from "electron";
 import path from "node:path";
-import { url } from "@sumi/shared";
-import { container, type LiveTab, type ShellWindow } from "@sumi/tabs";
-import * as policy from "@sumi/tabs/policy.ts";
-import type { Extensions } from "@sumi/shared/extensions.ts";
+import { url } from "@nitrogen-browser/shared";
+import { container, type LiveTab, type ShellWindow } from "@nitrogen-browser/tabs";
+import * as policy from "@nitrogen-browser/tabs/policy.ts";
+import type { Extensions } from "@nitrogen-browser/shared/extensions.ts";
 import type { ExtensionHost } from "./extensions.ts";
 import { pageMenu } from "./pageMenu.ts";
 import type { shortcuts } from "./shortcuts.ts";
@@ -160,12 +160,12 @@ export default function pages({
     const swipe =
       process.platform === "darwin" &&
       systemPreferences.getUserDefault("AppleEnableSwipeNavigateWithScrolls", "boolean");
-    if (swipe) args.push("--sumi-swipe");
-    if (enabled.nostr && c !== "private") args.push("--sumi-nostr");
-    if (enabled["tab-sleep"]) args.push("--sumi-tab-sleep");
-    if (enabled.pip) args.push("--sumi-pip");
-    if (enabled.rss) args.push("--sumi-rss");
-    if (enabled.userscripts && c !== "private") args.push("--sumi-userscripts");
+    if (swipe) args.push("--nitrogen-browser-swipe");
+    if (enabled.nostr && c !== "private") args.push("--nitrogen-browser-nostr");
+    if (enabled["tab-sleep"]) args.push("--nitrogen-browser-tab-sleep");
+    if (enabled.pip) args.push("--nitrogen-browser-pip");
+    if (enabled.rss) args.push("--nitrogen-browser-rss");
+    if (enabled.userscripts && c !== "private") args.push("--nitrogen-browser-userscripts");
     const v = new WebContentsView({
       webPreferences: {
         session: s,

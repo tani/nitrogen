@@ -1,4 +1,4 @@
-import { scriptLink } from "@sumi/scripts/discovery.ts";
+import { scriptLink } from "@nitrogen-browser/scripts/discovery.ts";
 
 // Electron keeps just one onHeadersReceived listener per session. Never change
 // the MIME type of a subresource (in particular, a site's own <script> tags).

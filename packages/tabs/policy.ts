@@ -1,5 +1,5 @@
-import { url } from "@sumi/shared";
-import type { Flag, Tab } from "@sumi/shared/model.ts";
+import { url } from "@nitrogen-browser/shared";
+import type { Flag, Tab } from "@nitrogen-browser/shared/model.ts";
 
 export type PolicyTab = Pick<Tab, "u" | "c"> & Partial<Record<Flag, boolean>>;
 export type SavedTab = Omit<PolicyTab, "persistent"> & { sleepEnabled: boolean };

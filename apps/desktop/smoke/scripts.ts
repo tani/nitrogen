@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { nativeTheme } from "electron";
-import type { LiveTab } from "@sumi/tabs";
+import type { LiveTab } from "@nitrogen-browser/tabs";
 import type { SmokeContext } from "../smoke.ts";
 
 export async function editor({ js, pause, db }: SmokeContext) {
@@ -89,7 +89,7 @@ export async function install(js: SmokeContext["js"], origin: string) {
  // @run-at document-start
  // @grant GM_addStyle
  // ==/UserScript==
- window.sumiTest = true;
+ window.nitrogenBrowserTest = true;
  GM_addStyle("body { color: red }");
  document.documentElement.dataset.phase = document.readyState;`,
   };
@@ -108,7 +108,7 @@ export async function verify({ js, db }: SmokeContext, a: LiveTab, b: LiveTab) {
   for (const { webContents } of [a.v, b.v]) {
     assert.deepEqual(
       await webContents.executeJavaScript(
-        "[document.documentElement.dataset.phase,typeof window.sumiTest,getComputedStyle(document.body).color]",
+        "[document.documentElement.dataset.phase,typeof window.nitrogenBrowserTest,getComputedStyle(document.body).color]",
       ),
       ["loading", "undefined", "rgb(255, 0, 0)"],
     );

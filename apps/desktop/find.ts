@@ -1,4 +1,4 @@
-import { positionPage, type LiveTab } from "@sumi/tabs";
+import { positionPage, type LiveTab } from "@nitrogen-browser/tabs";
 import type { Context, ExtensionHost } from "./extensions.ts";
 
 export function activateFind(host: ExtensionHost, sendTo: Context["sendTo"]) {

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import type { Flag } from "@sumi/shared/model.ts";
+import type { Flag } from "@nitrogen-browser/shared/model.ts";
 import { container, stack } from "./index.ts";
 import { destination, target, toggle, snapshot, restore, type PolicyTab } from "./policy.ts";
 import { sweep, delay } from "./rest.ts";

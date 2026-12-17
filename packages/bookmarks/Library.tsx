@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { EmptyState } from "@sumi/shared/ui/EmptyState";
-import { ListRow } from "@sumi/shared/ui/ListRow";
-import { SearchField } from "@sumi/shared/ui/SearchField";
-import { run, type Panel } from "@sumi/shared/model";
+import { EmptyState } from "@nitrogen-browser/shared/ui/EmptyState";
+import { ListRow } from "@nitrogen-browser/shared/ui/ListRow";
+import { SearchField } from "@nitrogen-browser/shared/ui/SearchField";
+import { run, type Panel } from "@nitrogen-browser/shared/model";
 import css from "./Library.module.css";
 
 export function Library({ state, launch }: Panel) {
