@@ -855,32 +855,29 @@ describe("Electron", () => {
     await current(site + "/after", "work");
   });
 
-  test("アドレス欄と新規タブの検索欄には閲覧履歴を出さず、履歴画面では検索・削除できる", async () => {
+  test("アドレス欄と新規タブの検索欄に候補を出さず、履歴画面では検索・削除できる", async () => {
     await launch();
     await open("/secret", "private");
     await open("/office", "work");
-    const first = await open("/sidewalk", "personal");
+    await open("/sidewalk", "personal");
+    await run("book");
     await enter(site + "/walk");
     await current(site + "/walk", "personal");
     await open("/other", "personal");
     const address = page.locator("#address input");
-    async function checkSuggestions() {
+    async function checkInput() {
       await address.fill("walk");
-      await page.getByRole("option", { name: /タブに切り替え/ }).waitFor();
-      expect(
-        await page
-          .getByRole("listbox", { name: "アドレス候補" })
-          .getByRole("option")
-          .allTextContents(),
-      ).toEqual([expect.stringContaining(site + "/walk")]);
+      await address.press("ArrowDown");
+      expect(await page.getByRole("listbox").count()).toBe(0);
+      expect(await address.inputValue()).toBe("walk");
+      await address.press("Escape");
     }
-    await checkSuggestions();
+    await checkInput();
+    expect(await address.inputValue()).toBe(site + "/other");
     await menu("newTab");
     await page.getByRole("button", { name: "開く", exact: true }).waitFor();
-    await checkSuggestions();
-    await address.press("ArrowDown");
-    await address.press("Enter");
-    expect(await current(site + "/walk", "personal")).toBe(first);
+    await checkInput();
+    expect(await address.inputValue()).toBe("");
     await page.getByRole("button", { name: "履歴", exact: true }).click();
     const history = page.getByLabel("履歴を検索");
     await history.fill("walk");

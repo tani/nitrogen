@@ -7,7 +7,6 @@ import { findBarHeight, hasPreview, sidebarWidth, toolbarHeight } from "@sumi/sh
 export interface ShellWindow extends BrowserWindow {
   current?: LiveTab;
   settingsTab?: number;
-  suggestions?: number;
   recording?: Action;
   shortcutError?: string;
   scriptDirty?: boolean;
@@ -45,10 +44,7 @@ export function layout(win: ShellWindow, tabs: LiveTab[], active?: LiveTab) {
 export function positionPage(win: ShellWindow, tab: LiveTab) {
   const [width, height] = win.getContentSize();
   const x = win.sidebarHidden ? 0 : sidebarWidth;
-  const y = Math.max(
-    toolbarHeight + (tab.find ? findBarHeight : 0),
-    Math.min(height - 1, win.suggestions ?? 0),
-  );
+  const y = toolbarHeight + (tab.find ? findBarHeight : 0);
   tab.v!.setBounds({ x, y, width: width - x, height: height - y });
 }
 

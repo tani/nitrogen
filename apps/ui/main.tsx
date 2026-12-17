@@ -7,7 +7,6 @@ import { type MenuAction, type State, run } from "@sumi/shared/model";
 import { Stacks } from "@sumi/tabs/Stacks";
 import { builtins, subscribe, useContainers } from "./builtins";
 import { Settings, matches } from "./Settings";
-import { useSuggestions } from "./History";
 import css from "./Shell.module.css";
 
 const { panels, toolbar, TabAction, Footer, Home, TabIcon, search, FindBar, DownloadStatus } =
@@ -37,7 +36,6 @@ function App() {
   const { box, selector, choose: chooseContainer } = useContainers(tab);
   const [settings, showSettings] = useState<"settings" | "site">();
   const [link, preview] = useState<{ id: number; url: string }>();
-  const suggestions = useSuggestions({ tab, box, address, state });
   const home = !tab && !page && !settings;
   const incoming =
     tab && hasPreview(tab)
@@ -49,7 +47,6 @@ function App() {
     content.current?.scrollTo(0, 0);
   }, [page, settings, tab?.id, tab?.feed?.headlines !== undefined, tab?.scriptPreview]);
   function preferences(which: "settings" | "site") {
-    suggestions.dismiss();
     choose(undefined);
     showSettings(which);
     run("show", null);
@@ -61,7 +58,6 @@ function App() {
     if (state.settingsTab) run("show", state.settingsTab);
   }
   function select(panel?: Page) {
-    suggestions.dismiss();
     if (settings) {
       showSettings(undefined);
       run("settings", null);
@@ -272,7 +268,6 @@ function App() {
           className={css.address}
           onSubmit={(e) => {
             e.preventDefault();
-            suggestions.dismiss();
             let u = address.current!.value.trim();
             if (!u) return;
             if (/\s/.test(u) || (!/[.:]/.test(u) && u !== "localhost")) {
@@ -295,7 +290,6 @@ function App() {
           )}
           <input
             ref={address}
-            {...suggestions.inputProps}
             aria-label={search ? "URL または検索語" : "URL"}
             placeholder={search ? "検索または URL を入力" : "URL を入力"}
             autoComplete="off"
@@ -303,19 +297,15 @@ function App() {
               preview(undefined);
               e.currentTarget.select();
             }}
-            onInput={(e) => {
+            onInput={() => {
               editing.current = true;
-              suggestions.onInput(e);
             }}
             onBlur={() => {
               editing.current = false;
-              suggestions.onBlur();
             }}
             onKeyDown={(e) => {
-              suggestions.onKeyDown(e);
               if (matches(e, state, "cancelAddress")) {
                 e.preventDefault();
-                suggestions.dismiss();
                 e.currentTarget.value = tab?.u || "";
                 e.currentTarget.blur();
                 warn("");
@@ -374,7 +364,6 @@ function App() {
         )}
         {tab && link?.id === tab.id && <div className={css.target}>{link.url}</div>}
       </header>
-      {suggestions.list}
       {FindBar && tab && state.findFocus && <FindBar key={tab.id} id={tab.id} state={state} />}
       <main
         ref={content}

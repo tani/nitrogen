@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { tmpdir } from "node:os";
 import { url } from "@sumi/shared";
-import { positionPage, stack, type LiveTab, type ShellWindow } from "@sumi/tabs";
+import { stack, type LiveTab, type ShellWindow } from "@sumi/tabs";
 import { extensionSet } from "@sumi/shared/extensions.ts";
 import * as policy from "@sumi/tabs/policy.ts";
 import { activate } from "./builtins.ts";
@@ -186,11 +186,6 @@ ipcMain.handle("run", async (e, op, x, y) => {
       win.recording = undefined;
       win.shortcutError = undefined;
       sendTo(win);
-      return;
-    case "suggestions":
-      if (!active || !Number.isSafeInteger(x) || x < 0) return;
-      win.suggestions = x;
-      positionPage(win, active);
       return;
     case "reopen":
     case "nextTab":

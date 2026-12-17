@@ -7,7 +7,6 @@ export default function windowGroup(tabs: LiveTab[]) {
   function select(win: ShellWindow, tab?: LiveTab) {
     if (win.current !== tab) {
       win.current?.find?.clear();
-      win.suggestions = undefined;
       win.recording = undefined;
       win.settingsTab = undefined;
     }
