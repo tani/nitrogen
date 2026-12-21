@@ -6,11 +6,11 @@ Electron 製のデスクトップブラウザです。タブごとに「個人�
 
 ## 起動
 
-Node.js 24 と npm 11.19 以降を使い、リポジトリのルートで実行します。
+[Bun 1.5.0](https://bun.com/docs/installation) を使い、リポジトリのルートで実行します。Electron は初回起動時にダウンロードされます。
 
 ```sh
-npm ci
-npm start
+bun install --frozen-lockfile
+bun run start
 ```
 
 Linux x86_64 の配布版は、展開後に一般ユーザーで `./nitrogen-browser` を実行します。
@@ -24,6 +24,6 @@ Linux x86_64 の配布版は、展開後に一般ユーザーで `./nitrogen-bro
 
 ## 開発
 
-`npm test` でテストを実行します。拡張機能をすべて停止して起動するには `npm start -- --disable-nitrogen-browser-extensions` を使います。プロファイルは通常起動と同じです。
+`bun run test` で単体テスト、Electron シナリオ、スモークテストを順に実行します。拡張機能をすべて停止して起動するには `bun run start --disable-nitrogen-browser-extensions` を使います。プロファイルは通常起動と同じです。
 
 [開発ガイド](AGENTS.md) · [設計と権限](ARCHITECTURE.md)

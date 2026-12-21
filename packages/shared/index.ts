@@ -6,3 +6,9 @@ export function url(s: string) {
     throw Error("HTTP(S) のみ対応");
   return u.href;
 }
+
+export function shareableURL(value: string) {
+  const url = URL.parse(value);
+  if (!url || url.username || url.password || !["https:", "http:"].includes(url.protocol)) return;
+  return url.href;
+}

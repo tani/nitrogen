@@ -7,10 +7,10 @@ import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import electron from "electron";
 import { _electron, type ElectronApplication, type JSHandle, type Page } from "playwright-core";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vite-plus/test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import type { MenuAction, Tab } from "@nitrogen-browser/shared/model";
 import type { ShellWindow } from "@nitrogen-browser/tabs";
-import { shareableURL } from "./share.ts";
+import { shareableURL } from "@nitrogen-browser/shared";
 
 // The page reports the HttpOnly cookie the server actually received, independently of the shell.
 let site: string, other: string;
@@ -168,7 +168,7 @@ function switches() {
 
 // Playwright's focus emulation marks guests as captured, which correctly prevents sleep.
 test("休止からの選択復帰は全履歴を保ち、別URLでの再利用は進む履歴だけを置き換える", async () => {
-  if (typeof electron !== "string") throw Error("Run with Vitest in Node");
+  if (typeof electron !== "string") throw Error("Run with bun test outside Electron");
   const { stdout } = await promisify(execFile)(
     electron,
     [join(import.meta.dirname, "sleep.mjs"), site, ...switches()],

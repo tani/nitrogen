@@ -9,10 +9,7 @@ export interface TranslationRequest {
 }
 
 export type TranslationReply =
-  | { status: string }
-  | { error: string }
-  | { done: true }
-  | { index: number; translation: string };
+  { status: string } | { error: string } | { done: true } | { index: number; translation: string };
 
 if (process.env.NODE_USE_ENV_PROXY === "1") http.setGlobalProxyFromEnv?.();
 const port = process.parentPort;

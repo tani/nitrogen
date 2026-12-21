@@ -5,7 +5,7 @@
   "type": "module",
   "main": "index.ts",
   "scripts": {
-    "test": "node test.ts"
+    "test": "bun test.ts"
   },
   "dependencies": {
     "@nitrogen-browser/shared": "*",

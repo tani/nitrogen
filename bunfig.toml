@@ -1,0 +1,7 @@
+[install]
+# Electron and the Linux packager resolve native modules from the project root.
+linker = "hoisted"
+
+[fmt]
+printWidth = 100
+tabWidth = 2

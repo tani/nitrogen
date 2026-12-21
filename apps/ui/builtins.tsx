@@ -10,6 +10,8 @@ import { Reader } from "@nitrogen-browser/rss/Reader";
 import { FeedButton, subscribeFeed } from "@nitrogen-browser/rss/Subscription";
 import { Library } from "@nitrogen-browser/bookmarks/Library";
 import { Signer } from "@nitrogen-browser/nostr/Signer";
+// Bun's HTML entry links only the initial CSS bundle, not lazy chunks.
+import "@nitrogen-browser/scripts/Manager.module.css";
 import { Landscape } from "./Landscape";
 import { FindBar, FindButton } from "./FindBar";
 import { Downloads, DownloadStatus } from "./Downloads";

@@ -195,7 +195,7 @@
   content: "";
   width: 1.14em;
   height: 1em;
-  background: url("./logo.svg?inline") center / contain no-repeat;
+  background: url("./logo.svg") center / contain no-repeat;
 }
 .address {
   gap: 9px;

@@ -1,12 +1,7 @@
 import { clipboard, dialog, Menu, ShareMenu, shell } from "electron";
+import { shareableURL } from "@nitrogen-browser/shared";
 import type { ShellWindow } from "@nitrogen-browser/tabs";
 import type { ExtensionHost } from "./extensions.ts";
-
-export function shareableURL(value: string) {
-  const url = URL.parse(value);
-  if (!url || url.username || url.password || !["https:", "http:"].includes(url.protocol)) return;
-  return url.href;
-}
 
 // Only the main process constructs the payload. Do not forward paths or a renderer-supplied URL.
 export function share(

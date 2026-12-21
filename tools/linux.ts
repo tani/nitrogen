@@ -2,10 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import electron from "electron";
 import manifest from "../package.json" with { type: "json" };
-import lock from "../package-lock.json" with { type: "json" };
 if (process.platform !== "linux") throw Error("Linux required");
-// Under Node the Electron package exports the executable path.
-if (typeof electron !== "string") throw Error("Run the packager with Node.js");
+if (typeof electron !== "string") throw Error("Run the packager with Bun outside Electron");
 const out = "release/nitrogen-browser-linux",
   dest = out + "/resources/app";
 fs.rmSync(out, { recursive: true, force: true });
@@ -40,10 +38,13 @@ for (const [pkg, sub] of [
 }
 for (const f of ["ORT-LICENSE.txt", "ORT-NOTICES.txt"])
   fs.copyFileSync("packages/translate/" + f, out + "/" + f);
-// Keep shipped software notices, without shipping the compiler and the npm tree.
+// Read installed packages, including nested versions, without following workspace links.
 const notices = [];
-for (const [dir, meta] of Object.entries(lock.packages)) {
-  if (!dir.startsWith("node_modules/") || !fs.existsSync(dir) || "link" in meta) continue;
+const manifests = new Bun.Glob("node_modules/**/package.json");
+for (const file of manifests.scanSync(".")) {
+  const dir = path.dirname(file);
+  if (!/(?:^|[\\/])node_modules[\\/](?:@[^\\/]+[\\/])?[^\\/]+$/.test(dir)) continue;
+  const meta = await Bun.file(file).json();
   const files = fs
     .readdirSync(dir)
     .filter(

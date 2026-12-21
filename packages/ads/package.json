@@ -5,7 +5,7 @@
   "type": "module",
   "main": "index.ts",
   "scripts": {
-    "test": "node test.ts"
+    "test": "bun test.ts"
   },
   "dependencies": {
     "@ghostery/adblocker-electron": "^2.20.3"

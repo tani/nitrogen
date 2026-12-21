@@ -3,7 +3,8 @@ import { commands, type Action } from "@nitrogen-browser/shared/commands.ts";
 import type { LiveTab, ShellWindow } from "@nitrogen-browser/tabs";
 import type { shortcuts } from "./shortcuts.ts";
 import type { Extensions } from "@nitrogen-browser/shared/extensions.ts";
-import { share, shareableURL } from "./share.ts";
+import { shareableURL } from "@nitrogen-browser/shared";
+import { share } from "./share.ts";
 import { togglePip } from "./pip.ts";
 
 export function pageMenu(

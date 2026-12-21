@@ -3,6 +3,7 @@
   "productName": "Nitrogen Browser",
   "version": "0.10.0",
   "private": true,
+  "packageManager": "bun@1.5.0",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -10,26 +11,22 @@
   "type": "module",
   "main": "dist/main.mjs",
   "scripts": {
-    "lint": "vp lint --deny-warnings",
-    "format": "vp fmt --write",
-    "format:check": "vp fmt --check",
-    "build": "tsc --noEmit && vp build",
-    "start": "npm run build && electron .",
-    "test": "npm run unit && npm run test:scenarios && electron . --smoke",
-    "test:scenarios": "npm run build && vp test run",
-    "unit": "npm test --workspaces --if-present",
-    "linux": "npm run build && node tools/linux.ts"
+    "lint": "bun lint --no-script --max-warnings=0",
+    "format": "bun fmt",
+    "format:check": "bun fmt --check",
+    "build": "bun check && bun tools/build.ts",
+    "start": "bun run build && bun run --bun electron .",
+    "test": "bun run unit && bun run test:scenarios && bun run --bun electron . --smoke",
+    "test:scenarios": "bun run build && bun test apps/desktop/containers.test.ts --timeout 15000",
+    "unit": "bun run --workspaces --if-present test",
+    "linux": "bun run build && bun tools/linux.ts"
   },
   "devDependencies": {
+    "@types/bun": "1.5.0",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "playwright-core": "^1.66.0",
-    "typescript": "^7.0.2",
-    "vite-plus": "^1.10.0"
+    "playwright-core": "^1.66.0"
   },
-  "allowScripts": {
-    "fsevents": false,
-    "onnxruntime-node": false
-  }
+  "trustedDependencies": []
 }

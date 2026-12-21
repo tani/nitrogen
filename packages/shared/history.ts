@@ -13,7 +13,6 @@ export interface HistoryState {
 }
 
 export type HistoryCommand =
-  | ["history", Visit["c"], { query: string; page: number }]
-  | ["forget", Visit["c"], string];
+  ["history", Visit["c"], { query: string; page: number }] | ["forget", Visit["c"], string];
 
 export const historyPageSize = 50;
